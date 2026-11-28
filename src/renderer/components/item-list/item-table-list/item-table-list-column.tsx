@@ -64,7 +64,10 @@ import {
     TableItemProps,
     TableItemSize,
 } from '/@/renderer/components/item-list/item-table-list/item-table-list';
-import { useItemTableListColumnResizeLive } from '/@/renderer/components/item-list/item-table-list/item-table-list-context';
+import {
+    useIsActiveRow,
+    useItemTableListColumnResizeLive,
+} from '/@/renderer/components/item-list/item-table-list/item-table-list-context';
 import { ItemControls, ItemListItem } from '/@/renderer/components/item-list/types';
 import { Flex } from '/@/shared/components/flex/flex';
 import { Icon } from '/@/shared/components/icon/icon';
@@ -591,6 +594,24 @@ function ClampedCell({
     );
 }
 
+function computeRowFadeVars(
+    widths: number[] | undefined,
+    columnIndex: number,
+): Record<string, string> | undefined {
+    if (!widths || widths.length === 0) return undefined;
+    let total = 0;
+    let offset = 0;
+    for (let i = 0; i < widths.length; i++) {
+        if (i < columnIndex) offset += widths[i];
+        total += widths[i];
+    }
+    if (total <= 0) return undefined;
+    return {
+        '--cell-left': `${offset}px`,
+        '--row-total-width': `${total}px`,
+    };
+}
+
 // When an enlarged album image extends past the album group's combined row
 // height, the last row of the group is grown (in getRowHeight) to reserve the
 // leftover space. This returns the standard (un-grown) height to clamp that
@@ -705,6 +726,15 @@ export const TableColumnTextContainer = (
         item && typeof item === 'object' && 'id' in item
             ? props.internalState.extractRowId(item)
             : undefined;
+    const itemId =
+        item && typeof item === 'object' && 'id' in item
+            ? (item.id as string | undefined)
+            : undefined;
+    const itemUniqueId =
+        item && typeof item === 'object' && '_uniqueId' in item
+            ? (item._uniqueId as string | undefined)
+            : undefined;
+    const isActiveRow = useIsActiveRow(itemId, itemUniqueId);
     const isSelected = useItemSelectionState(props.internalState, itemRowId || undefined);
     const clampHeight = getAlbumGroupClampHeight(props);
 
@@ -792,6 +822,9 @@ export const TableColumnTextContainer = (
     const showHorizontalBorder = showHorizontalBorderFor(props, isLastRow);
     const showVerticalBorder =
         !!props.enableVerticalBorders && !isLastColumn && props.type !== TableColumn.ALBUM_GROUP;
+    const rowFadeVars = isDataRow
+        ? computeRowFadeVars(props.calculatedColumnWidths, props.columnIndex)
+        : undefined;
 
     const cell = (
         <div
@@ -820,11 +853,21 @@ export const TableColumnTextContainer = (
                 [styles.withHorizontalBorder]: showHorizontalBorder && clampHeight === null,
                 [styles.withVerticalBorder]: showVerticalBorder,
             })}
+            data-first-col={props.columnIndex === 0 ? 'true' : undefined}
+            data-row-active={
+                isDataRow && isActiveRow && props.type !== TableColumn.ALBUM_GROUP
+                    ? 'true'
+                    : undefined
+            }
             data-row-index={isDataRow ? `${props.tableId}-${props.rowIndex}` : undefined}
             onClick={handleClick}
             onContextMenu={handleContextMenu}
             ref={mergedRef}
-            style={clampHeight !== null ? { height: clampHeight } : props.style}
+            style={
+                clampHeight !== null
+                    ? ({ ...rowFadeVars, height: clampHeight } as CSSProperties)
+                    : ({ ...props.style, ...rowFadeVars } as CSSProperties)
+            }
         >
             <Text
                 className={clsx(styles.content, props.className, {
@@ -872,6 +915,15 @@ export const TableColumnContainer = (
         item && typeof item === 'object' && 'id' in item
             ? props.internalState.extractRowId(item)
             : undefined;
+    const itemId =
+        item && typeof item === 'object' && 'id' in item
+            ? (item.id as string | undefined)
+            : undefined;
+    const itemUniqueId =
+        item && typeof item === 'object' && '_uniqueId' in item
+            ? (item._uniqueId as string | undefined)
+            : undefined;
+    const isActiveRow = useIsActiveRow(itemId, itemUniqueId);
     const isSelected = useItemSelectionState(props.internalState, itemRowId || undefined);
     const clampHeight = getAlbumGroupClampHeight(props);
 
@@ -959,6 +1011,10 @@ export const TableColumnContainer = (
     const showHorizontalBorder = showHorizontalBorderFor(props, isLastRow);
     const showVerticalBorder =
         !!props.enableVerticalBorders && !isLastColumn && props.type !== TableColumn.ALBUM_GROUP;
+    const rowFadeVars =
+        isDataRow && props.type !== TableColumn.ALBUM_GROUP
+            ? computeRowFadeVars(props.calculatedColumnWidths, props.columnIndex)
+            : undefined;
 
     const cell = (
         <div
@@ -993,14 +1049,24 @@ export const TableColumnContainer = (
                 [styles.withVerticalBorder]: showVerticalBorder,
             })}
             data-exclude-row-drag-border={props.type === TableColumn.ALBUM_GROUP ? true : undefined}
+            data-first-col={props.columnIndex === 0 ? 'true' : undefined}
+            data-row-active={
+                isDataRow && isActiveRow && props.type !== TableColumn.ALBUM_GROUP
+                    ? 'true'
+                    : undefined
+            }
             data-row-index={isDataRow ? `${props.tableId}-${props.rowIndex}` : undefined}
             onClick={handleClick}
             onContextMenu={handleContextMenu}
             ref={mergedRef}
             style={
                 clampHeight !== null
-                    ? { ...props.containerStyle, height: clampHeight }
-                    : { ...props.containerStyle, ...props.style }
+                    ? ({
+                          ...props.containerStyle,
+                          ...rowFadeVars,
+                          height: clampHeight,
+                      } as CSSProperties)
+                    : ({ ...props.containerStyle, ...props.style, ...rowFadeVars } as CSSProperties)
             }
         >
             {props.children}

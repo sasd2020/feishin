@@ -1,8 +1,98 @@
-.metadata-group {
+.album-detail-header {
+    width: 100%;
+}
+
+.artist-row {
     justify-content: center;
     width: 100%;
 
     @container (min-width: $mantine-breakpoint-sm) {
         justify-content: flex-start;
+    }
+}
+
+.action-row {
+    justify-content: center;
+    width: 100%;
+    padding-top: 0.35rem;
+
+    @container (min-width: $mantine-breakpoint-sm) {
+        justify-content: flex-start;
+    }
+}
+
+.primary-play-button {
+    height: 36px !important;
+    padding-right: 1.15rem !important;
+    padding-left: 1.05rem !important;
+    color: var(--japandi-play-cta-fg, #f3ebe0) !important;
+    background: var(--japandi-play-cta-bg, rgb(194 155 112 / 24%)) !important;
+    border: 1px solid var(--japandi-play-cta-border, rgb(218 186 146 / 36%)) !important;
+    border-radius: var(--japandi-radius-control, 10px) !important;
+    backdrop-filter: blur(18px) saturate(1.25);
+    transition:
+        background-color 0.2s ease,
+        border-color 0.2s ease,
+        transform 0.16s ease !important;
+
+    &:hover {
+        background: var(--japandi-play-cta-hover, rgb(194 155 112 / 36%)) !important;
+        border-color: var(--japandi-play-cta-border-hover, rgb(224 194 156 / 48%)) !important;
+    }
+
+    &:active {
+        transform: scale(0.98);
+    }
+
+    :global(.fs-play-button-module-wide-text-button-label) {
+        font-size: 0.875rem !important;
+        font-weight: 600 !important;
+        color: var(--japandi-play-cta-fg, #f3ebe0) !important;
+        letter-spacing: 0.02em;
+    }
+
+    svg {
+        width: 15px !important;
+        height: 15px !important;
+        color: var(--japandi-play-cta-fg, #f3ebe0) !important;
+        fill: var(--japandi-play-cta-fg, #f3ebe0) !important;
+    }
+}
+
+.secondary-action-button {
+    height: 36px !important;
+    padding-right: 0.95rem !important;
+    padding-left: 0.9rem !important;
+    color: var(--theme-colors-foreground) !important;
+    background: var(--japandi-glass-btn-bg, rgb(255 250 242 / 9%)) !important;
+    border: 1px solid var(--japandi-glass-btn-border, rgb(255 248 238 / 16%)) !important;
+    border-radius: var(--japandi-radius-control, 10px) !important;
+    backdrop-filter: blur(18px) saturate(1.2);
+    transition:
+        background-color 0.2s ease,
+        border-color 0.2s ease,
+        transform 0.16s ease !important;
+
+    &:hover {
+        background: var(--japandi-glass-btn-hover, rgb(255 250 242 / 15%)) !important;
+        border-color: var(--japandi-glass-btn-border-hover, rgb(255 248 238 / 24%)) !important;
+    }
+
+    &:active {
+        transform: scale(0.98);
+    }
+
+    :global(.fs-play-button-module-wide-text-button-label) {
+        font-size: 0.85rem !important;
+        font-weight: 500 !important;
+        color: var(--theme-colors-foreground) !important;
+        letter-spacing: 0.015em;
+    }
+
+    svg {
+        width: 15px !important;
+        height: 15px !important;
+        color: var(--theme-colors-foreground-muted) !important;
+        fill: none !important;
     }
 }

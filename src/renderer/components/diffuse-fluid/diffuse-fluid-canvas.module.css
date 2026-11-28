@@ -1,0 +1,50 @@
+.canvas {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    display: block;
+    width: 100%;
+    height: 100%;
+    contain: strict;
+    pointer-events: none;
+    transform: translateZ(0);
+}
+
+.banner {
+    border-radius: 0;
+    mask-image:
+        radial-gradient(
+            ellipse 64% 84% at 24% 48%,
+            rgb(0 0 0 / 98%) 0%,
+            rgb(0 0 0 / 90%) 38%,
+            rgb(0 0 0 / 60%) 66%,
+            rgb(0 0 0 / 22%) 86%,
+            transparent 100%
+        ),
+        linear-gradient(
+            90deg,
+            transparent 0%,
+            rgb(0 0 0 / 88%) 6%,
+            rgb(0 0 0 / 100%) 16%,
+            rgb(0 0 0 / 80%) 50%,
+            rgb(0 0 0 / 22%) 66%,
+            transparent 78%
+        ),
+        linear-gradient(
+            180deg,
+            transparent 0%,
+            rgb(0 0 0 / 92%) 15%,
+            rgb(0 0 0 / 100%) 84%,
+            rgb(0 0 0 / 48%) 94%,
+            transparent 100%
+        );
+    mask-composite: intersect;
+}
+
+.glass {
+    opacity: 1;
+}
+
+.vessel {
+    opacity: 1;
+}

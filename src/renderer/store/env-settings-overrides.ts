@@ -87,6 +87,7 @@ const APP_THEMES = new Set([
     'highContrastDark',
     'highContrastLight',
     'japandiDark',
+    'japandiLight',
     'materialDark',
     'materialLight',
     'monokai',

@@ -241,7 +241,7 @@ export const useAppStore = createWithEqualityFn<AppSlice>()(
                 sidebar: {
                     collapsed: false,
                     expanded: [],
-                    image: false,
+                    image: true,
                     leftWidth: '400px',
                     rightExpanded: false,
                     rightHeight: '320px',
@@ -268,6 +268,10 @@ export const useAppStore = createWithEqualityFn<AppSlice>()(
                     state.sidebar.rightHeight = '320px';
                 }
 
+                if (version <= 5 && state.sidebar) {
+                    state.sidebar.image = true;
+                }
+
                 return state;
             },
             name: 'store_app',
@@ -276,7 +280,7 @@ export const useAppStore = createWithEqualityFn<AppSlice>()(
                 const { globalExpanded: _, latestVersion: __, ...rest } = state;
                 return rest;
             },
-            version: 5,
+            version: 6,
         },
     ),
 );

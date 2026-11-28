@@ -18,14 +18,19 @@ export const LibraryBackgroundOverlay = ({
     opacity = 0.7,
 }: LibraryBackgroundOverlayProps) => {
     const height = useHeaderHeight(headerRef);
+    const hasColor = Boolean(
+        backgroundColor &&
+        backgroundColor !== 'transparent' &&
+        backgroundColor !== 'rgba(0, 0, 0, 0)',
+    );
 
     return (
         <div
             className={styles.overlay}
             style={{
-                backgroundColor,
+                backgroundColor: hasColor ? backgroundColor : 'transparent',
                 height: height ? `${height + 64}px` : undefined,
-                opacity,
+                opacity: hasColor ? opacity : 0,
             }}
         />
     );

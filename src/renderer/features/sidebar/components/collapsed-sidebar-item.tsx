@@ -10,6 +10,7 @@ import { createPolymorphicComponent } from '/@/shared/utils/create-polymorphic-c
 
 interface CollapsedSidebarItemProps {
     activeIcon: ReactNode;
+    className?: string;
     disabled?: boolean;
     icon: ReactNode;
     label: string;
@@ -17,18 +18,32 @@ interface CollapsedSidebarItemProps {
 }
 
 const _CollapsedSidebarItem = forwardRef<HTMLDivElement, CollapsedSidebarItemProps>(
-    ({ activeIcon, disabled, icon, label, route, ...props }: CollapsedSidebarItemProps, ref) => {
+    (
+        {
+            activeIcon,
+            className,
+            disabled,
+            icon,
+            label,
+            route,
+            ...props
+        }: CollapsedSidebarItemProps,
+        ref,
+    ) => {
         const match = useMatch(route || '/null');
         const isMatch = Boolean(match);
 
         return (
             <Flex
                 align="center"
-                className={clsx({
-                    [styles.active]: isMatch,
-                    [styles.container]: true,
-                    [styles.disabled]: disabled,
-                })}
+                className={clsx(
+                    {
+                        [styles.active]: isMatch,
+                        [styles.container]: true,
+                        [styles.disabled]: disabled,
+                    },
+                    className,
+                )}
                 direction="column"
                 ref={ref}
                 tabIndex={0}

@@ -1,5 +1,5 @@
 import clsx from 'clsx';
-import { AnimatePresence, motion } from 'motion/react';
+import { motion } from 'motion/react';
 import { MouseEvent, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -22,7 +22,6 @@ import {
     useSidebarPlaylistAddDragMonitor,
 } from '/@/renderer/features/sidebar/components/sidebar-playlist-list';
 import {
-    useAppStore,
     useAppStoreActions,
     useFullScreenPlayerStore,
     useGeneralSettings,
@@ -32,7 +31,6 @@ import {
 } from '/@/renderer/store';
 import {
     SidebarItemType,
-    useSidebarImageEnabled,
     useSidebarItems,
     useSidebarPlaylistList,
     useWindowSettings,
@@ -90,9 +88,6 @@ export const Sidebar = () => {
 
     const sidebarItems = useSidebarItems();
     const { windowBarStyle } = useWindowSettings();
-    const sidebarImageEnabled = useSidebarImageEnabled();
-    const sidebarImageShown = useAppStore((state) => state.sidebar.image);
-    const showImage = sidebarImageEnabled && sidebarImageShown;
 
     const sidebarItemsWithRoute: SidebarItemType[] = useMemo(() => {
         if (!sidebarItems) return [];
@@ -140,7 +135,7 @@ export const Sidebar = () => {
                     multiple
                 >
                     <Accordion.Item value="library">
-                        <Accordion.Control>
+                        <Accordion.Control className={styles.libraryAccordionControl}>
                             <Text fw={500} variant="secondary">
                                 {t('page.sidebar.myLibrary')}
                             </Text>
@@ -148,7 +143,11 @@ export const Sidebar = () => {
                         <Accordion.Panel>
                             {libraryItemsWithRoute.map((item) => {
                                 return (
-                                    <SidebarItem key={`sidebar-${item.route}`} to={item.route}>
+                                    <SidebarItem
+                                        className={styles.libraryNavItem}
+                                        key={`sidebar-${item.route}`}
+                                        to={item.route}
+                                    >
                                         <Group gap="md">
                                             <SidebarIcon route={item.route} />
                                             {item.label}
@@ -162,14 +161,15 @@ export const Sidebar = () => {
                     {sidebarPlaylistList && <SidebarPlaylistSection />}
                 </Accordion>
             </ScrollArea>
-            <AnimatePresence initial={false} mode="popLayout">
-                {showImage && <SidebarImage />}
-            </AnimatePresence>
         </div>
     );
 };
 
-const SidebarImage = () => {
+interface SidebarImageProps {
+    isFloating?: boolean;
+}
+
+export const SidebarImage = ({ isFloating }: SidebarImageProps) => {
     const { t } = useTranslation();
     const { setSideBar } = useAppStoreActions();
     const currentSong = usePlayerSong();
@@ -225,15 +225,17 @@ const SidebarImage = () => {
     return (
         <motion.div
             animate={{ opacity: 1, y: 0 }}
-            className={styles.imageContainer}
-            exit={{ opacity: 0, y: 200 }}
-            initial={{ opacity: 0, y: 200 }}
+            className={clsx(styles.imageContainer, {
+                [styles.imageContainerFloating]: isFloating,
+            })}
+            exit={{ opacity: 0, y: 120 }}
+            initial={{ opacity: 0, y: 120 }}
             key="sidebar-image"
             onClick={expandFullScreenPlayer}
             onContextMenu={handleToggleContextMenu}
             role="button"
             style={{ aspectRatio: 1 }}
-            transition={{ duration: 0.3, ease: 'easeInOut' }}
+            transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1] }}
         >
             <Tooltip label={t('player.toggleFullscreenPlayer')}>
                 {isRadioActive && radioImageUrl ? (
@@ -287,8 +289,9 @@ const SidebarImage = () => {
                 style={{
                     cursor: 'default',
                     position: 'absolute',
-                    right: '1rem',
-                    top: '1rem',
+                    right: '1.25rem',
+                    top: '1.25rem',
+                    zIndex: 2,
                 }}
                 tooltip={{
                     label: t('common.collapse'),

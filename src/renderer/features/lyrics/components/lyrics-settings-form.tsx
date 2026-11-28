@@ -2,6 +2,7 @@ import isElectron from 'is-electron';
 import { useTranslation } from 'react-i18next';
 
 import { languages } from '/@/i18n/i18n';
+import { WEB_LYRIC_SOURCES } from '/@/renderer/features/lyrics/api/web-lyrics-provider';
 import {
     ListConfigBooleanControl,
     ListConfigTable,
@@ -402,7 +403,6 @@ export const LyricsSettingsForm = ({ settingsKey }: LyricsSettingsFormProps) => 
                 context: 'description',
             }),
             id: 'delayMs',
-            isHidden: !isElectron(),
             label: t('setting.lyricOffset'),
         },
         {
@@ -416,7 +416,6 @@ export const LyricsSettingsForm = ({ settingsKey }: LyricsSettingsFormProps) => 
                 context: 'description',
             }),
             id: 'preferLocalLyrics',
-            isHidden: !isElectron(),
             label: t('setting.preferLocalLyrics'),
         },
         {
@@ -430,7 +429,6 @@ export const LyricsSettingsForm = ({ settingsKey }: LyricsSettingsFormProps) => 
                 context: 'description',
             }),
             id: 'fetch',
-            isHidden: !isElectron(),
             label: t('setting.lyricFetch'),
         },
         {
@@ -438,8 +436,12 @@ export const LyricsSettingsForm = ({ settingsKey }: LyricsSettingsFormProps) => 
                 <MultiSelect
                     aria-label="Lyric providers"
                     clearable
-                    data={Object.values(LyricSource)}
-                    defaultValue={lyricsSettings.sources}
+                    data={isElectron() ? Object.values(LyricSource) : WEB_LYRIC_SOURCES}
+                    defaultValue={
+                        isElectron()
+                            ? lyricsSettings.sources
+                            : lyricsSettings.sources.filter((s) => WEB_LYRIC_SOURCES.includes(s))
+                    }
                     onChange={(e: string[]) => {
                         localSettings?.set('lyrics', e);
                         updateLyricsSetting({ sources: e.map((source) => source as LyricSource) });
@@ -451,7 +453,6 @@ export const LyricsSettingsForm = ({ settingsKey }: LyricsSettingsFormProps) => 
                 context: 'description',
             }),
             id: 'sources',
-            isHidden: !isElectron(),
             label: t('setting.lyricFetchProvider'),
         },
         {
@@ -494,7 +495,6 @@ export const LyricsSettingsForm = ({ settingsKey }: LyricsSettingsFormProps) => 
                 context: 'description',
             }),
             id: 'enableNeteaseTranslation',
-            isHidden: !isElectron(),
             label: t('setting.neteaseTranslation'),
         },
     ];

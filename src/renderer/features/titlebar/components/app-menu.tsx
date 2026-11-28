@@ -188,7 +188,7 @@ export const AppMenu = () => {
             condition: collapsed,
             id: 'sidebar-expand',
             item: {
-                icon: 'panelRightOpen',
+                icon: 'panelLeftOpen',
                 id: 'expand-sidebar',
                 label: t('page.appMenu.expandSidebar'),
                 onClick: handleExpandSidebar,
@@ -200,7 +200,7 @@ export const AppMenu = () => {
             condition: !collapsed,
             id: 'sidebar-collapse',
             item: {
-                icon: 'panelRightClose',
+                icon: 'panelLeftClose',
                 id: 'collapse-sidebar',
                 label: t('page.appMenu.collapseSidebar'),
                 onClick: handleCollapseSidebar,

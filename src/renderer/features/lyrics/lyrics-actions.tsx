@@ -91,6 +91,7 @@ export const LyricsActions = ({
 
     const isActionsDisabled = !currentSong;
     const isDesktop = isElectron();
+    const canFetchRemote = true;
     const hasServerTranslationLayer = overlayLayers.some((layer) => layer.kind === 'translation');
     const hasMultipleLanguages = languages.length > 1;
 
@@ -249,7 +250,7 @@ export const LyricsActions = ({
                 </Group>
             ) : null}
             <Group className={styles.controlsRow} gap="xs" justify="center">
-                {isDesktop && sources.length ? (
+                {canFetchRemote && sources.length ? (
                     <Button
                         disabled={isActionsDisabled}
                         onClick={() =>
@@ -304,7 +305,7 @@ export const LyricsActions = ({
                         uppercase
                         variant="subtle"
                     >
-                        {hasLyrics && isDesktop ? t('common.clear') : t('common.refresh')}
+                        {hasLyrics && canFetchRemote ? t('common.clear') : t('common.refresh')}
                     </Button>
                 ) : null}
                 {isDesktop && sources.length && onTranslateLyric && !hasServerTranslationLayer ? (

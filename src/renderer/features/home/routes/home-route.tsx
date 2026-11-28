@@ -10,7 +10,6 @@ import { FeaturedGenres } from '/@/renderer/features/home/components/featured-ge
 import { PlaylistInfiniteCarousel } from '/@/renderer/features/home/components/playlist-infinite-carousel';
 import { AnimatedPage } from '/@/renderer/features/shared/components/animated-page';
 import { LibraryContainer } from '/@/renderer/features/shared/components/library-container';
-import { LibraryHeaderBar } from '/@/renderer/features/shared/components/library-header-bar';
 import { PageErrorBoundary } from '/@/renderer/features/shared/components/page-error-boundary';
 import { SongInfiniteCarousel } from '/@/renderer/features/songs/components/song-infinite-carousel';
 import {
@@ -98,18 +97,7 @@ const HomeRoute = () => {
 
     return (
         <AnimatedPage>
-            <NativeScrollArea
-                pageHeaderProps={{
-                    backgroundColor: 'var(--theme-colors-background)',
-                    children: (
-                        <LibraryHeaderBar>
-                            <LibraryHeaderBar.Title>{t('page.home.title')}</LibraryHeaderBar.Title>
-                        </LibraryHeaderBar>
-                    ),
-                    offset: 200,
-                }}
-                ref={scrollAreaRef}
-            >
+            <NativeScrollArea noHeader ref={scrollAreaRef}>
                 <LibraryContainer>
                     <Stack
                         gap="2xl"

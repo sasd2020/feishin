@@ -26,6 +26,18 @@ function createIDBPersister(idbValidKey: IDBValidKey = 'reactQuery') {
 
 const indexedDbPersister = createIDBPersister('feishin');
 
+// After a redeploy, an open tab still asks for the old chunk names, which are gone.
+// Reload once to pick up the new build instead of leaving a black screen.
+window.addEventListener('vite:preloadError', (event) => {
+    if (sessionStorage.getItem('feishin:chunk-reload')) return;
+    sessionStorage.setItem('feishin:chunk-reload', '1');
+    event.preventDefault();
+    window.location.reload();
+});
+window.addEventListener('load', () => {
+    setTimeout(() => sessionStorage.removeItem('feishin:chunk-reload'), 10000);
+});
+
 initSmoothScroll();
 
 createRoot(document.getElementById('root')!).render(

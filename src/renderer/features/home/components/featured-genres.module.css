@@ -15,19 +15,40 @@
 .genre-container {
     position: relative;
     min-height: 3rem;
+    contain: layout style paint;
     overflow: hidden;
-    background-color: var(--theme-colors-surface);
+    background: var(--japandi-genre-glass-bg, rgb(36 34 31 / 66%));
+    border: 1px solid var(--japandi-genre-glass-border, rgb(230 223 211 / 7%));
     border-radius: var(--theme-radius-md);
+    backdrop-filter: blur(10px) saturate(0.88);
+    transition:
+        background-color 0.2s ease,
+        border-color 0.2s ease;
+}
+
+.genre-container:hover {
+    background: color-mix(
+        in srgb,
+        var(--genre-color, transparent) 12%,
+        var(--japandi-genre-glass-hover, rgb(46 43 39 / 80%))
+    );
 }
 
 .genre-container::before {
     position: absolute;
-    top: 0;
-    bottom: 0;
+    top: 8px;
+    bottom: 8px;
     left: 0;
-    width: 0.5rem;
+    width: 3px;
     content: '';
     background-color: var(--genre-color, transparent);
+    border-radius: 0 2px 2px 0;
+    opacity: 0.85;
+    transition: opacity 0.2s ease;
+}
+
+.genre-container:hover::before {
+    opacity: 1;
 }
 
 .genre-link {
@@ -38,22 +59,20 @@
     width: 100%;
     min-width: 0;
     min-height: 3rem;
-    padding: 0 var(--theme-spacing-xl);
+    padding: 0 var(--theme-spacing-lg);
     font-size: var(--theme-font-size-md);
-    font-weight: 600;
+    font-weight: 500;
     color: inherit;
     text-align: left;
     text-decoration: none;
     text-shadow: none;
     cursor: pointer;
     user-select: none;
-    transition:
-        transform 0.2s ease,
-        box-shadow 0.2s ease;
+    transition: color 0.2s ease;
 }
 
 .genre-link:hover {
-    box-shadow: 0 4px 8px rgb(0 0 0 / 20%);
+    box-shadow: none;
 }
 
 .genre-link:active {

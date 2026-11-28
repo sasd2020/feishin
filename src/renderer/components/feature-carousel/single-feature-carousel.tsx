@@ -6,12 +6,12 @@ import { generatePath, Link } from 'react-router';
 
 import styles from './feature-carousel.module.css';
 
+import { DiffuseFluidCanvas } from '/@/renderer/components/diffuse-fluid/diffuse-fluid-canvas';
 import { ItemImage, useItemImageUrl } from '/@/renderer/components/item-image/item-image';
 import { usePlayer } from '/@/renderer/features/player/context/player-context';
-import { BackgroundOverlay } from '/@/renderer/features/shared/components/library-background-overlay';
 import { calculateTitleSize } from '/@/renderer/features/shared/components/library-header';
 import { PlayButtonGroup } from '/@/renderer/features/shared/components/play-button-group';
-import { useContainerQuery, useFastAverageColor } from '/@/renderer/hooks';
+import { useContainerQuery } from '/@/renderer/hooks';
 import { AppRoute } from '/@/renderer/router/routes';
 import { useCurrentServer } from '/@/renderer/store';
 import { ActionIcon } from '/@/shared/components/action-icon/action-icon';
@@ -65,18 +65,6 @@ interface SingleFeatureCarouselProps {
 // const CAROUSEL_AUTOPLAY_INTERVAL = 10000;
 
 const CarouselItem = ({ album }: CarouselItemProps) => {
-    const imageUrl = useItemImageUrl({
-        id: album.imageId || undefined,
-        itemType: LibraryItem.ALBUM,
-        type: 'itemCard',
-    });
-
-    const { background: backgroundColor } = useFastAverageColor({
-        algorithm: 'dominant',
-        src: imageUrl || null,
-        srcLoaded: true,
-    });
-
     const server = useCurrentServer();
     const { addToQueueByFetch } = usePlayer();
 
@@ -94,16 +82,6 @@ const CarouselItem = ({ album }: CarouselItemProps) => {
 
     return (
         <div className={styles.carouselItem}>
-            {imageUrl && (
-                <div
-                    className={styles.blurredBackground}
-                    style={{
-                        backgroundImage: `url(${imageUrl})`,
-                        filter: 'blur(3rem)',
-                    }}
-                />
-            )}
-            <BackgroundOverlay backgroundColor={backgroundColor} opacity={0.7} />
             <Link
                 className={styles.carouselLink}
                 state={{ item: album }}
@@ -284,11 +262,16 @@ export const SingleFeatureCarousel = ({ data, onNearEnd }: SingleFeatureCarousel
         [canNavigate, data, handleNext, handlePrevious, wheelCooldownMs, wheelThreshold],
     );
 
-    if (!data || data.length === 0) {
+    const currentAlbum = data?.[currentIndex];
+    const currentImageUrl = useItemImageUrl({
+        id: currentAlbum?.imageId || undefined,
+        itemType: LibraryItem.ALBUM,
+        type: 'itemCard',
+    });
+
+    if (!data || data.length === 0 || !currentAlbum) {
         return null;
     }
-
-    const currentAlbum = data[currentIndex];
 
     return (
         <div
@@ -298,6 +281,11 @@ export const SingleFeatureCarousel = ({ data, onNearEnd }: SingleFeatureCarousel
             onWheel={handleWheel}
             ref={containerRef}
         >
+            <DiffuseFluidCanvas
+                className={styles.singleDiffuseBackdrop}
+                imageUrl={currentImageUrl}
+                variant="banner"
+            />
             <AnimatePresence initial={false} mode="popLayout">
                 <motion.div
                     animate="animate"
@@ -318,38 +306,28 @@ export const SingleFeatureCarousel = ({ data, onNearEnd }: SingleFeatureCarousel
             </AnimatePresence>
 
             {data.length > 1 && (
-                <>
+                <div className={styles.singleNavGroup}>
                     <ActionIcon
-                        className={styles.navArrowLeft}
+                        aria-label="Previous album"
+                        className={styles.singleNavButton}
                         icon="arrowLeftS"
-                        iconProps={{ size: 'xl' }}
+                        iconProps={{ size: 'lg' }}
                         onClick={handlePrevious}
-                        radius="50%"
+                        radius="md"
                         size="md"
-                        styles={{
-                            icon: {
-                                color: 'white',
-                                fill: 'white',
-                            },
-                        }}
                         variant="subtle"
                     />
                     <ActionIcon
-                        className={styles.navArrowRight}
+                        aria-label="Next album"
+                        className={styles.singleNavButton}
                         icon="arrowRightS"
-                        iconProps={{ size: 'xl' }}
+                        iconProps={{ size: 'lg' }}
                         onClick={handleNext}
-                        radius="50%"
+                        radius="md"
                         size="md"
-                        styles={{
-                            icon: {
-                                color: 'white',
-                                fill: 'white',
-                            },
-                        }}
                         variant="subtle"
                     />
-                </>
+                </div>
             )}
         </div>
     );

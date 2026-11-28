@@ -8,7 +8,7 @@ export const FullScreenOverlay = () => {
 
     return (
         <AnimatePresence initial={false}>
-            {isFullScreenPlayerExpanded && <FullScreenPlayer />}
+            {isFullScreenPlayerExpanded && <FullScreenPlayer key="full-screen-player" />}
         </AnimatePresence>
     );
 };

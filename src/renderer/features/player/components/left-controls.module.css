@@ -1,36 +1,48 @@
 .image-wrapper {
     position: relative;
     display: flex;
+    flex-shrink: 0;
     align-items: center;
     justify-content: center;
-    padding: var(--theme-spacing-md) var(--theme-spacing-md) var(--theme-spacing-md) 0;
+    width: 60px;
+    margin-right: var(--theme-spacing-md);
+    overflow: hidden;
+    opacity: 1;
+    transition:
+        width 320ms cubic-bezier(0.22, 1, 0.36, 1),
+        margin-right 320ms cubic-bezier(0.22, 1, 0.36, 1),
+        opacity 240ms ease;
+}
+
+.image-wrapper-hidden {
+    width: 0;
+    margin-right: 0;
+    pointer-events: none;
+    opacity: 0;
 }
 
 .metadata-stack {
     display: flex;
+    flex: 1;
     flex-direction: column;
     gap: var(--theme-spacing-xs);
     justify-content: center;
-    width: 100%;
+    min-width: 0;
     overflow: hidden;
-}
-
-@keyframes fadein {
-    from {
-        opacity: 0;
-    }
-
-    to {
-        opacity: 1;
-    }
 }
 
 .image {
     position: relative;
+    flex-shrink: 0;
     width: 60px;
     height: 60px;
     cursor: pointer;
-    animation: fadein 0.2s ease-in-out;
+    transform: translate3d(0, 0, 0) scale(1);
+    transition: transform 320ms cubic-bezier(0.22, 1, 0.36, 1);
+
+    &:hover {
+        transform: translate3d(0, 0, 0) scale(1.06);
+    }
 
     button {
         display: none;
@@ -39,6 +51,10 @@
     &:hover button {
         display: block;
     }
+}
+
+.image-wrapper-hidden .image {
+    transform: translate3d(-14px, 0, 0) scale(0.86);
 }
 
 .toggle-button {

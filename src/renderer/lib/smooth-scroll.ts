@@ -34,7 +34,7 @@ const sweep = () => {
     });
 };
 
-const LERP = 0.09;
+const LERP = 0.125;
 let enabled = false;
 
 const lenisFor = (area: HTMLElement): Lenis => {

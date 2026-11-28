@@ -124,7 +124,7 @@ export const useFastAverageColor = (args: {
             if (isMounted) {
                 idRef.current = id;
                 setBackground({
-                    background: 'var(--theme-colors-foreground-muted)',
+                    background: 'transparent',
                     isDark: true,
                     isLight: false,
                 });
