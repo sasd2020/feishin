@@ -10,12 +10,74 @@ server {
   gzip_min_length   256;
   gzip_vary         on;
   gzip_proxied      expired no-cache no-store private auth;
-  gzip_types        text/plain text/css application/json application/javascript application/x-javascript text/xml application/xml application/xml+rss text/javascript;
-  gzip_comp_level   9;
+  gzip_types        text/plain text/css application/json application/javascript application/x-javascript text/xml application/xml application/xml+rss text/javascript image/svg+xml application/wasm;
+  gzip_comp_level   6;
 
+  # Never cache entry HTML or Service Worker so deployments apply cleanly
+  location = /index.html {
+    root /usr/share/nginx/html;
+    add_header Cache-Control "no-cache";
+  }
+
+  location = /assets/sw.js {
+    root /usr/share/nginx/html;
+    add_header Cache-Control "no-cache";
+  }
+
+  location = /assets/manifest.webmanifest {
+    root /usr/share/nginx/html;
+    add_header Cache-Control "no-cache";
+  }
+
+  # Content-hashed Vite assets are immutable and safe to cache long-term
+  location ~* "^/assets/.+-[A-Za-z0-9_-]{6,}\.(js|css|woff2|webp|png|jpg|jpeg|svg|wasm)$" {
+    root /usr/share/nginx/html;
+    add_header Cache-Control "public, max-age=31536000, immutable";
+  }
+
+  # Remaining unhashed files (icons etc.): revalidate so a redeploy is picked up immediately. The entry
+  # HTML ("/" falls through try_files to /index.html) and hashed assets have their own blocks above.
   location ${PUBLIC_PATH} {
     alias /usr/share/nginx/html/;
+    add_header Cache-Control "no-cache";
     try_files $uri $uri/ /index.html =404;
+  }
+
+  # Navidrome on the same machine, under /nd/ of this site, so the app talks
+  # to it directly instead of through a public address (NAVIDROME_UPSTREAM).
+  location /nd/ {
+    proxy_pass ${NAVIDROME_UPSTREAM}/;
+    proxy_http_version 1.1;
+    proxy_set_header Host $host;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-Proto $scheme;
+    proxy_buffering off;
+    proxy_read_timeout 1h;
+    client_max_body_size 0;
+  }
+
+  # Online lyrics reverse proxy for Feishin Web (LRCLIB + NetEase)
+  location /lyrics-api/lrclib/ {
+    proxy_pass https://lrclib.net/api/;
+    proxy_ssl_server_name on;
+    proxy_http_version 1.1;
+    proxy_set_header Host lrclib.net;
+    proxy_set_header User-Agent "Feishin-Web/1.0 (https://github.com/jeffvli/feishin)";
+    proxy_set_header Accept-Encoding "";
+    proxy_connect_timeout 5s;
+    proxy_read_timeout 8s;
+  }
+
+  location /lyrics-api/netease/ {
+    proxy_pass https://music.163.com/api/;
+    proxy_ssl_server_name on;
+    proxy_http_version 1.1;
+    proxy_set_header Host music.163.com;
+    proxy_set_header Referer "https://music.163.com/";
+    proxy_set_header User-Agent "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36";
+    proxy_set_header Accept-Encoding "";
+    proxy_connect_timeout 5s;
+    proxy_read_timeout 8s;
   }
 
   location ${PUBLIC_PATH}settings.js {

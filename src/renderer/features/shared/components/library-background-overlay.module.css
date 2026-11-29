@@ -8,6 +8,9 @@
     background-image: var(--theme-overlay-subheader);
     transform: translate3d(0, 0, 0);
     backface-visibility: hidden;
+    transition:
+        background-color 0.35s ease,
+        opacity 0.35s ease;
 }
 
 .background-overlay {

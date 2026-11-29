@@ -1,7 +1,7 @@
 import clsx from 'clsx';
-import { motion } from 'motion/react';
-import { Suspense, useCallback, useEffect, useRef, useState } from 'react';
-import { Outlet } from 'react-router';
+import { AnimatePresence, motion, useIsPresent } from 'motion/react';
+import { lazy, ReactNode, Suspense, useCallback, useEffect, useRef, useState } from 'react';
+import { useLocation, useOutlet } from 'react-router';
 import { shallow } from 'zustand/shallow';
 
 import styles from './main-content.module.css';
@@ -11,6 +11,7 @@ import { ExpandedListItem } from '/@/renderer/components/item-list/expanded-list
 import { useSidebarPanels } from '/@/renderer/features/now-playing/components/sidebar-play-queue';
 import { FullScreenOverlay } from '/@/renderer/layouts/default-layout/full-screen-overlay';
 import { FullScreenVisualizerOverlay } from '/@/renderer/layouts/default-layout/full-screen-visualizer-overlay';
+import { JapandiPondBackdrop } from '/@/renderer/layouts/default-layout/japandi-pond-backdrop';
 import { LeftSidebar } from '/@/renderer/layouts/default-layout/left-sidebar';
 import { RightSidebar } from '/@/renderer/layouts/default-layout/right-sidebar';
 import {
@@ -22,6 +23,12 @@ import {
 } from '/@/renderer/store';
 import { constrainRightSidebarWidth, constrainSidebarWidth } from '/@/renderer/utils';
 import { Spinner } from '/@/shared/components/spinner/spinner';
+
+const JapandiHd2dParticles = lazy(() =>
+    import('/@/renderer/layouts/default-layout/japandi-hd2d-particles').then((module) => ({
+        default: module.JapandiHd2dParticles,
+    })),
+);
 
 const MINIMUM_SIDEBAR_WIDTH = 260;
 
@@ -45,6 +52,35 @@ export const MainContent = ({ shell }: { shell?: boolean }) => {
         rightExpanded && sideQueueType === 'sideQueue' && sidebarPanels.length > 0;
     const [isResizing, setIsResizing] = useState(false);
     const [isResizingRight, setIsResizingRight] = useState(false);
+    const [isReflowing, setIsReflowing] = useState(false);
+    const prevCollapsedRef = useRef(collapsed);
+    const isResizingRef = useRef(false);
+
+    useEffect(() => {
+        isResizingRef.current = isResizing;
+    }, [isResizing]);
+
+    // Immediately slide sidebar on click while swiftly dissolving the content grid, then bloom back once settled
+    useEffect(() => {
+        if (prevCollapsedRef.current === collapsed) {
+            return undefined;
+        }
+        prevCollapsedRef.current = collapsed;
+
+        if (isResizingRef.current) {
+            setIsReflowing(false);
+            return undefined;
+        }
+
+        setIsReflowing(true);
+        const revealTimer = window.setTimeout(() => {
+            setIsReflowing(false);
+        }, 420);
+
+        return () => {
+            window.clearTimeout(revealTimer);
+        };
+    }, [collapsed]);
 
     const rightSidebarRef = useRef<HTMLDivElement | null>(null);
     const mainContentRef = useRef<HTMLDivElement | null>(null);
@@ -205,11 +241,19 @@ export const MainContent = ({ shell }: { shell?: boolean }) => {
             id="main-content"
             ref={mainContentRef}
         >
+            <JapandiPondBackdrop />
+            <Suspense fallback={null}>
+                <JapandiHd2dParticles plane="back" />
+            </Suspense>
             {!shell && (
                 <>
                     <FullScreenVisualizerOverlay />
                     <FullScreenOverlay />
-                    <LeftSidebar isResizing={isResizing} startResizing={startResizing} />
+                    <LeftSidebar
+                        collapsed={collapsed}
+                        isResizing={isResizing}
+                        startResizing={startResizing}
+                    />
                     <RightSidebar
                         isResizing={isResizingRight}
                         ref={rightSidebarRef}
@@ -217,7 +261,10 @@ export const MainContent = ({ shell }: { shell?: boolean }) => {
                     />
                 </>
             )}
-            <MainContentBody />
+            <MainContentBody isReflowing={isReflowing} />
+            <Suspense fallback={null}>
+                <JapandiHd2dParticles plane="front" />
+            </Suspense>
         </motion.div>
     );
 };
@@ -234,15 +281,134 @@ function GlobalExpandedPanel() {
     );
 }
 
-function MainContentBody() {
+const ROUTE_EXIT_VARIANTS = {
+    exit: {
+        filter: 'blur(18px)',
+        opacity: 0,
+        scale: 0.988,
+        transition: {
+            duration: 0.24,
+            ease: [0.4, 0, 0.2, 1] as const,
+        },
+        y: 6,
+    },
+    visible: {
+        filter: 'blur(0px)',
+        opacity: 1,
+        scale: 1,
+        transitionEnd: {
+            filter: 'none',
+            transform: 'none',
+        },
+        y: 0,
+    },
+};
+
+const ROUTE_REVEAL_VARIANTS = {
+    hidden: {
+        filter: 'blur(18px)',
+        opacity: 0,
+        scale: 0.986,
+        y: 8,
+    },
+    visible: {
+        filter: 'blur(0px)',
+        opacity: 1,
+        scale: 1,
+        transition: {
+            duration: 0.48,
+            ease: [0.22, 1, 0.36, 1] as const,
+        },
+        transitionEnd: {
+            filter: 'none',
+            transform: 'none',
+        },
+        y: 0,
+    },
+};
+
+function DelayedSpinner() {
+    const [show, setShow] = useState(false);
+
+    useEffect(() => {
+        const timer = window.setTimeout(() => {
+            setShow(true);
+        }, 350);
+        return () => window.clearTimeout(timer);
+    }, []);
+
+    return show ? <Spinner container /> : null;
+}
+
+function MainContentBody({ isReflowing }: { isReflowing?: boolean }) {
+    const location = useLocation();
+    const outlet = useOutlet();
+
     return (
         <div className={styles.mainContentBody}>
-            <div className={styles.mainContentBodyScroll}>
-                <Suspense fallback={<Spinner container />}>
-                    <Outlet />
-                </Suspense>
+            <div
+                className={clsx(styles.mainContentBodyScroll, {
+                    [styles.mainContentBodyScrollReflowing]: isReflowing,
+                })}
+            >
+                <AnimatePresence initial={false} mode="wait">
+                    <motion.div
+                        animate="visible"
+                        className={styles.routeTransition}
+                        exit="exit"
+                        initial="visible"
+                        key={location.pathname}
+                        variants={ROUTE_EXIT_VARIANTS}
+                    >
+                        <Suspense fallback={<DelayedSpinner />}>
+                            <RouteOutlet outlet={outlet} />
+                        </Suspense>
+                    </motion.div>
+                </AnimatePresence>
             </div>
             <GlobalExpandedPanel />
         </div>
+    );
+}
+
+function RouteOutlet({ outlet }: { outlet: ReactNode }) {
+    const isPresent = useIsPresent();
+    const frozenRef = useRef<ReactNode>(outlet);
+
+    if (isPresent) {
+        frozenRef.current = outlet;
+    }
+
+    return <RouteReveal>{frozenRef.current}</RouteReveal>;
+}
+
+function RouteReveal({ children }: { children: ReactNode }) {
+    const [ready, setReady] = useState(false);
+
+    useEffect(() => {
+        let raf1 = 0;
+        let raf2 = 0;
+        // Wait 2 paint frames after Suspense resolves so layout & cached covers are committed before blooming
+        raf1 = requestAnimationFrame(() => {
+            raf2 = requestAnimationFrame(() => {
+                setReady(true);
+            });
+        });
+
+        return () => {
+            cancelAnimationFrame(raf1);
+            cancelAnimationFrame(raf2);
+        };
+    }, []);
+
+    return (
+        <motion.div
+            animate={ready ? 'visible' : 'hidden'}
+            className={styles.routeReveal}
+            initial="hidden"
+            variants={ROUTE_REVEAL_VARIANTS}
+        >
+            {children}
+        </motion.div>
     );
 }

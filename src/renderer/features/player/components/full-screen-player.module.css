@@ -5,6 +5,7 @@
     display: flex;
     justify-content: center;
     isolation: isolate;
+    will-change: opacity;
 
     @media screen and (orientation: portrait) {
         padding: 2rem 2rem 1rem;

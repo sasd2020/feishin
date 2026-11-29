@@ -1,0 +1,76 @@
+/* Japandi Dark tokens: dry ink charcoal, rice paper, smoked oak and moss. */
+:root {
+    --japandi-bg: rgb(20 19 18);
+    --japandi-bg-alt: rgb(16 15 14);
+    --japandi-surface: rgb(30 29 27);
+    --japandi-glass: rgb(16 15 14 / 42%);
+    --japandi-glass-hover: rgb(28 26 24 / 62%);
+    --japandi-glass-border: transparent;
+    --japandi-line: rgb(255 255 255 / 6%);
+    --japandi-border-strong: rgb(230 223 211 / 12%);
+    --japandi-cover-line: rgb(255 255 255 / 7%);
+    --japandi-hover: rgb(230 223 211 / 4.5%);
+    --japandi-active-bg: rgb(200 164 126 / 9%);
+    --japandi-playing-row: rgb(147 162 131 / 8%);
+    --japandi-moss: rgb(147 162 131);
+    --japandi-selection: rgb(200 164 126 / 32%);
+    --japandi-focus-border: rgb(200 164 126 / 52%);
+    --japandi-badge-bg: rgb(230 223 211 / 4%);
+    --japandi-hover-scrim: 0.34;
+    --japandi-album-tint-opacity: 0.26;
+    --japandi-ambient-bottom: 8%;
+    --japandi-ambient-top: 5%;
+    --japandi-cover-shadow-hover: 0 12px 26px rgb(0 0 0 / 42%);
+    --japandi-header-cover-shadow: drop-shadow(0 16px 32px rgb(0 0 0 / 48%));
+    --japandi-fs-cover-shadow: 0 24px 56px rgb(0 0 0 / 55%);
+    --japandi-menu-shadow: 0 18px 40px rgb(0 0 0 / 45%);
+    --japandi-fs-veil: linear-gradient(
+        180deg,
+        rgb(16 15 14 / 62%) 0%,
+        rgb(20 19 18 / 82%) 60%,
+        rgb(16 15 14 / 92%) 100%
+    );
+    --japandi-fs-glass-bg: linear-gradient(
+        96deg,
+        rgb(16 15 14 / 26%) 0%,
+        rgb(14 13 12 / 44%) 46%,
+        rgb(11 10 9 / 60%) 100%
+    );
+    --japandi-fs-glass-blur: blur(15px) saturate(0.78) brightness(0.8);
+    --japandi-fs-lyrics-veil: radial-gradient(
+        82% 86% at 54% 50%,
+        rgb(12 11 10 / 48%) 0%,
+        rgb(12 11 10 / 26%) 62%,
+        transparent 100%
+    );
+    --japandi-fs-lyrics-glass-bg: rgb(24 22 20 / 38%);
+    --japandi-fs-lyrics-glass-border: rgb(235 229 218 / 8%);
+    --japandi-fs-glass-border: rgb(255 255 255 / 7%);
+    --japandi-fs-pill-bg: rgb(14 13 12 / 36%);
+    --japandi-fs-pill-hover: rgb(14 13 12 / 54%);
+    --japandi-fs-mat-bg: rgb(18 17 16 / 58%);
+    --japandi-genre-glass-bg: rgb(36 34 31 / 66%);
+    --japandi-genre-glass-hover: rgb(46 43 39 / 80%);
+    --japandi-genre-glass-border: rgb(230 223 211 / 7%);
+    --japandi-info-glass-bg: rgb(32 29 26 / 46%);
+    --japandi-info-glass-border: rgb(255 248 238 / 14%);
+    --japandi-search-glass-bg: rgb(28 26 23 / 48%);
+    --japandi-search-input-bg: rgb(255 250 242 / 7%);
+    --japandi-search-item-hover: rgb(255 250 242 / 9%);
+    --japandi-modal-overlay-bg: rgb(8 7 6 / 32%);
+    --japandi-glass-btn-bg: rgb(255 250 242 / 9%);
+    --japandi-glass-btn-hover: rgb(255 250 242 / 15%);
+    --japandi-glass-btn-border: rgb(255 248 238 / 16%);
+    --japandi-glass-btn-border-hover: rgb(255 248 238 / 24%);
+    --japandi-play-cta-bg: rgb(194 155 112 / 24%);
+    --japandi-play-cta-hover: rgb(194 155 112 / 36%);
+    --japandi-play-cta-border: rgb(218 186 146 / 36%);
+    --japandi-play-cta-border-hover: rgb(224 194 156 / 48%);
+    --japandi-play-cta-fg: #f3ebe0;
+    --japandi-fs-lyric-shadow: 0 2px 18px rgb(0 0 0 / 68%);
+    --japandi-radius-card: 16px;
+    --japandi-radius-pill: 12px;
+    --japandi-radius-control: 10px;
+    --japandi-radius-chip: 8px;
+    --japandi-radius-micro: 6px;
+}

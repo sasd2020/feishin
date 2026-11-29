@@ -24,6 +24,7 @@ interface FullScreenPlayerState {
     expanded: boolean;
     opacity: number;
     playerItemAlignment: FullScreenPlayerItemAlignment;
+    showEqCurve: boolean;
     titleDisplayType: FullScreenPlayerTitleDisplayType;
     titleLineCount: number;
     useImageAspectRatio: boolean;
@@ -48,6 +49,7 @@ export const useFullScreenPlayerStore = createWithEqualityFn<FullScreenPlayerSli
                 expanded: false,
                 opacity: 25,
                 playerItemAlignment: 'center',
+                showEqCurve: true,
                 titleDisplayType: 'scroll',
                 titleLineCount: 1,
                 useImageAspectRatio: false,

@@ -16,6 +16,7 @@ import { AppMenu } from '/@/renderer/features/titlebar/components/app-menu';
 import { AppRoute } from '/@/renderer/router/routes';
 import {
     SidebarItemType,
+    useAppStoreActions,
     useCollections,
     useSidebarCollapsedNavigation,
     useSidebarItems,
@@ -40,6 +41,7 @@ export const CollapsedSidebar = () => {
     const sidebarItems = useSidebarItems();
     const sidebarPlaylistList = useSidebarPlaylistList();
     const { isScanning } = useScanStatus();
+    const { setSideBar } = useAppStoreActions();
 
     const translatedSidebarItemMap = useMemo(
         () => ({
@@ -84,13 +86,33 @@ export const CollapsedSidebar = () => {
                 [styles.web]: windowBarStyle === Platform.WEB,
             })}
         >
-            <ScrollArea>
+            <div className={styles.topControls}>
+                <div className={styles.expandRow}>
+                    <CollapsedSidebarButton
+                        aria-label={t('page.appMenu.expandSidebar')}
+                        className={styles.expandButton}
+                        onClick={() => setSideBar({ collapsed: false })}
+                        tooltip={{
+                            label: t('page.appMenu.expandSidebar'),
+                            openDelay: 300,
+                            position: 'right',
+                        }}
+                    >
+                        <Icon icon="panelLeftOpen" size="xl" />
+                    </CollapsedSidebarButton>
+                </div>
                 {sidebarCollapsedNavigation && (
-                    <Group gap={0} grow>
-                        <CollapsedSidebarButton onClick={() => navigate(-1)}>
+                    <Group className={styles.navRow} gap={0} grow>
+                        <CollapsedSidebarButton
+                            className={styles.navButton}
+                            onClick={() => navigate(-1)}
+                        >
                             <Icon icon="arrowLeftS" size="xl" />
                         </CollapsedSidebarButton>
-                        <CollapsedSidebarButton onClick={() => navigate(1)}>
+                        <CollapsedSidebarButton
+                            className={styles.navButton}
+                            onClick={() => navigate(1)}
+                        >
                             <Icon icon="arrowRightS" size="xl" />
                         </CollapsedSidebarButton>
                     </Group>
@@ -99,6 +121,7 @@ export const CollapsedSidebar = () => {
                     <DropdownMenu.Target>
                         <CollapsedSidebarItem
                             activeIcon={null}
+                            className={styles.menuItem}
                             component={Flex}
                             icon={
                                 <Icon
@@ -109,16 +132,14 @@ export const CollapsedSidebar = () => {
                                 />
                             }
                             label={t('common.menu')}
-                            style={{
-                                cursor: 'pointer',
-                                padding: 'var(--theme-spacing-md) 0',
-                            }}
                         />
                     </DropdownMenu.Target>
                     <DropdownMenu.Dropdown>
                         <AppMenu />
                     </DropdownMenu.Dropdown>
                 </DropdownMenu>
+            </div>
+            <ScrollArea className={styles.scrollArea}>
                 {sidebarItemsWithRoute.map((item) =>
                     item.id === 'Collections' ? (
                         collections && collections.length > 0 ? (
@@ -126,13 +147,10 @@ export const CollapsedSidebar = () => {
                                 <DropdownMenu.Target>
                                     <CollapsedSidebarItem
                                         activeIcon={null}
+                                        className={styles.sidebarNavItem}
                                         component={Flex}
                                         icon={<Icon color="muted" icon="collection" size="3xl" />}
                                         label={item.label}
-                                        style={{
-                                            cursor: 'pointer',
-                                            padding: 'var(--theme-spacing-md) 0',
-                                        }}
                                     />
                                 </DropdownMenu.Target>
                                 <DropdownMenu.Dropdown>
@@ -168,6 +186,7 @@ export const CollapsedSidebar = () => {
                     ) : (
                         <CollapsedSidebarItem
                             activeIcon={<SidebarIcon active route={item.route} size="25" />}
+                            className={styles.sidebarNavItem}
                             component={NavLink}
                             icon={<SidebarIcon route={item.route} size="25" />}
                             key={item.id}

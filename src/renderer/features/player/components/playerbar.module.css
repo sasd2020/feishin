@@ -1,10 +1,43 @@
 .container {
+    position: relative;
     width: 100vw;
     height: 100%;
     border-top: 1px solid alpha(var(--theme-colors-border), 0.5);
+    isolation: isolate;
+}
+
+/* Full-bleed atmospheric Diffuse mist filling the entire player bar */
+.vessel-backdrop {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    overflow: hidden;
+    pointer-events: none;
+}
+
+/* Smoked glass: the shared diffuse shows through dimmer and less saturated than in the full-screen player */
+.vessel-backdrop canvas {
+    filter: brightness(0.62) saturate(0.8);
+}
+
+.vessel-backdrop::after {
+    position: absolute;
+    inset: 0;
+    content: '';
+    background: rgb(12 11 10 / 28%);
+}
+
+:global([data-mantine-color-scheme='light']) .vessel-backdrop canvas {
+    filter: brightness(0.92) saturate(0.85);
+}
+
+:global([data-mantine-color-scheme='light']) .vessel-backdrop::after {
+    background: rgb(40 36 32 / 8%);
 }
 
 .controls-grid {
+    position: relative;
+    z-index: 2;
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr);
     gap: 1rem;

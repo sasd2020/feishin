@@ -86,6 +86,8 @@ const APP_THEMES = new Set([
     'gruvboxLight',
     'highContrastDark',
     'highContrastLight',
+    'japandiDark',
+    'japandiLight',
     'materialDark',
     'materialLight',
     'monokai',

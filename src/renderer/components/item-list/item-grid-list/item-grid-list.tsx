@@ -234,6 +234,7 @@ const VirtualizedGridList = React.memo(
                 onItemsRendered={handleOnItemsRendered}
                 onScroll={handleOnScroll}
                 outerRef={outerRef}
+                overscanCount={2}
                 ref={ref}
                 width={width}
             >
@@ -775,6 +776,11 @@ const BaseItemGridList = ({
 
     const imperativeHandle: ItemListHandle = useMemo(() => {
         return {
+            getOffsetForIndex: (index: number) => {
+                const meta = tableMetaRef.current;
+                if (!meta?.columnCount) return null;
+                return Math.floor(index / meta.columnCount) * (meta.itemHeight || 0);
+            },
             internalState,
             scrollToIndex: (index: number, options?: { align?: 'bottom' | 'center' | 'top' }) => {
                 scrollToIndex(index, options);

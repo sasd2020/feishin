@@ -44,10 +44,19 @@ export default defineConfig({
 
                     return 'assets/[name]-[hash][extname]';
                 },
-                sourcemapExcludeSources: false,
+                manualChunks: (id) => {
+                    if (
+                        id.includes('/node_modules/three/') ||
+                        id.includes('/node_modules/postprocessing/')
+                    ) {
+                        return 'three-vendor';
+                    }
+
+                    return undefined;
+                },
             },
         },
-        sourcemap: true,
+        sourcemap: false,
     },
     css: {
         modules: {
@@ -136,7 +145,18 @@ export default defineConfig({
             workbox: {
                 cleanupOutdatedCaches: true,
                 clientsClaim: true,
-                globIgnores: ['**/kuromoji/**'],
+                globIgnores: [
+                    '**/kuromoji/**',
+                    '**/*.map',
+                    '**/NotoSansJP-*.woff2',
+                    '**/Symbola-*.woff2',
+                    '**/NotoSansHebrew-*.woff2',
+                    '**/preview_full_screen_player.webp',
+                    '**/butterchurn-*.js',
+                    '**/extra-*.js',
+                    '**/base-*.js',
+                    '**/md1-*.js',
+                ],
                 maximumFileSizeToCacheInBytes: 1000000 * 10, // 10 MB
                 skipWaiting: true,
             },

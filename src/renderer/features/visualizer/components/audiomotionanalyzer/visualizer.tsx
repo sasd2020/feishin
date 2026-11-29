@@ -1,36 +1,127 @@
-import { createRef, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
+import { GlassBands } from './glass-bands';
 import styles from './visualizer.module.css';
 
+import {
+    extractAlbumPalette,
+    Palette5,
+} from '/@/renderer/components/diffuse-fluid/diffuse-fluid-canvas';
+import { useItemImageUrl } from '/@/renderer/components/item-image/item-image';
+import { convertToLogVolume } from '/@/renderer/features/player/audio-player/utils/player-utils';
 import { useWebAudio } from '/@/renderer/features/player/hooks/use-webaudio';
 import { getVisualizerAudioNodes } from '/@/renderer/features/player/utils/get-visualizer-audio-nodes';
 import { openVisualizerSettingsModal } from '/@/renderer/features/player/utils/open-visualizer-settings-modal';
+import {
+    useIsRadioActive,
+    useRadioPlayer,
+} from '/@/renderer/features/radio/hooks/use-radio-player';
 import { ComponentErrorBoundary } from '/@/renderer/features/shared/components/component-error-boundary';
-import { useAccent, usePlaybackType, useSettingsStore } from '/@/renderer/store';
+import { usePlaybackType, usePlayerSong, useSettingsStore } from '/@/renderer/store';
 import {
     useFullScreenPlayerStore,
     useFullScreenPlayerStoreActions,
 } from '/@/renderer/store/full-screen-player.store';
-import { usePlayerStatus } from '/@/renderer/store/player.store';
+import { usePlayerMuted, usePlayerStatus, usePlayerVolume } from '/@/renderer/store/player.store';
 import { ActionIcon } from '/@/shared/components/action-icon/action-icon';
 import { Group } from '/@/shared/components/group/group';
+import { LibraryItem } from '/@/shared/types/domain-types';
 import { PlayerStatus, PlayerType } from '/@/shared/types/types';
 
-const VisualizerInner = () => {
+const DEFAULT_DARK_PALETTE: Palette5 = [
+    [0.09, 0.085, 0.08],
+    [0.36, 0.27, 0.19],
+    [0.44, 0.34, 0.24],
+    [0.64, 0.49, 0.34],
+    [0.84, 0.72, 0.56],
+];
+
+const DEFAULT_LIGHT_PALETTE: Palette5 = [
+    [0.86, 0.83, 0.78],
+    [0.72, 0.62, 0.51],
+    [0.58, 0.48, 0.38],
+    [0.46, 0.36, 0.26],
+    [0.34, 0.26, 0.18],
+];
+
+const isLightThemeActive = (): boolean =>
+    document.documentElement.getAttribute('data-mantine-color-scheme') === 'light';
+
+// Extracts the exact same dominant album theme palette used by DiffuseFluidCanvas (shared cache)
+export const useAlbumPalette = (): Palette5 => {
+    const currentSong = usePlayerSong();
+    const isRadioActive = useIsRadioActive();
+    const { currentStationArt } = useRadioPlayer();
+
+    const imageId = isRadioActive ? currentStationArt?.imageId : currentSong?.imageId;
+    const currentImageUrl = isRadioActive ? currentStationArt?.imageUrl : currentSong?.imageUrl;
+
+    const imageUrl = useItemImageUrl({
+        id: imageId || undefined,
+        imageUrl: currentImageUrl,
+        itemType: LibraryItem.SONG,
+        serverId: currentSong?._serverId,
+        type: 'itemCard',
+    });
+
+    const [palette, setPalette] = useState<Palette5>(() =>
+        isLightThemeActive() ? DEFAULT_LIGHT_PALETTE : DEFAULT_DARK_PALETTE,
+    );
+
+    useEffect(() => {
+        let cancelled = false;
+
+        const update = () => {
+            const isLight = isLightThemeActive();
+            if (!imageUrl) {
+                setPalette(isLight ? DEFAULT_LIGHT_PALETTE : DEFAULT_DARK_PALETTE);
+                return;
+            }
+            void extractAlbumPalette(imageUrl, isLight).then((extracted) => {
+                if (!cancelled) {
+                    setPalette(extracted);
+                }
+            });
+        };
+
+        update();
+
+        const themeObserver = new MutationObserver(update);
+        themeObserver.observe(document.documentElement, {
+            attributeFilter: ['data-mantine-color-scheme', 'data-theme'],
+            attributes: true,
+        });
+
+        return () => {
+            cancelled = true;
+            themeObserver.disconnect();
+        };
+    }, [imageUrl]);
+
+    return palette;
+};
+
+// Shared headless volume-independent AudioMotionAnalyzer hook (only attaches when enabled)
+export const useVolumeIndependentMotion = (enabled: boolean) => {
     const { webAudio } = useWebAudio();
-    const canvasRef = createRef<HTMLDivElement>();
-    const accent = useAccent();
     const visualizer = useSettingsStore((store) => store.visualizer);
     const playbackType = usePlaybackType();
-    const opacity = useSettingsStore((store) => store.visualizer.audiomotionanalyzer.opacity);
+    const volume = usePlayerVolume();
+    const isMuted = usePlayerMuted();
+
     const [motion, setMotion] = useState<any>();
     const [libraryLoaded, setLibraryLoaded] = useState(false);
     const AudioMotionAnalyzerRef = useRef<any>(null);
-    const pauseTimerRef = useRef<NodeJS.Timeout | undefined>(undefined);
-    const playerStatus = usePlayerStatus();
-    const isPlaying = playerStatus === PlayerStatus.PLAYING;
+    const compGainRef = useRef<GainNode | null>(null);
+    const volumeRef = useRef(volume);
+    volumeRef.current = volume;
+    const isMutedRef = useRef(isMuted);
+    isMutedRef.current = isMuted;
+    const visualizerRef = useRef(visualizer);
+    visualizerRef.current = visualizer;
 
     useEffect(() => {
+        if (!enabled) return undefined;
         let isMounted = true;
 
         const loadLibrary = async () => {
@@ -50,309 +141,106 @@ const VisualizerInner = () => {
         return () => {
             isMounted = false;
         };
-    }, []);
-
-    // Check if a gradient name is a custom gradient
-    const isCustomGradient = useCallback(
-        (gradientName: string | undefined): boolean => {
-            if (!gradientName || visualizer.type !== 'audiomotionanalyzer') {
-                return false;
-            }
-
-            const customGradients = visualizer.audiomotionanalyzer.customGradients || [];
-            return customGradients.some((gradient) => gradient.name === gradientName);
-        },
-        [visualizer],
-    );
-
-    const [gradientsRegistered, setGradientsRegistered] = useState(false);
-
-    const options = useMemo(() => {
-        if (visualizer.type !== 'audiomotionanalyzer') {
-            return {};
-        }
-
-        const ama = visualizer.audiomotionanalyzer;
-
-        const defaults = {
-            bgAlpha: 0,
-            showBgColor: false,
-        };
-
-        const gradients: { gradient?: string; gradientLeft?: string; gradientRight?: string } = {};
-
-        // Use default gradient if custom gradient is selected but not yet registered
-        const getSafeGradient = (gradientName: string | undefined): string => {
-            if (!gradientName) return 'classic';
-            if (isCustomGradient(gradientName)) {
-                // Use default until custom gradients are registered
-                return gradientsRegistered ? gradientName : 'classic';
-            }
-            return gradientName;
-        };
-
-        if (ama.channelLayout === 'single') {
-            gradients.gradient = getSafeGradient(ama.gradient);
-        } else {
-            gradients.gradientLeft = getSafeGradient(ama.gradientLeft);
-            gradients.gradientRight = getSafeGradient(ama.gradientRight);
-        }
-
-        return {
-            ...defaults,
-            ...gradients,
-            alphaBars: ama.alphaBars,
-            ansiBands: ama.ansiBands,
-            barSpace: ama.barSpace,
-            channelLayout: ama.channelLayout,
-            colorMode: ama.colorMode,
-            connectSpeakers: false,
-            fadePeaks: ama.fadePeaks,
-            fftSize: ama.fftSize,
-            fillAlpha: ama.fillAlpha,
-            frequencyScale: ama.frequencyScale,
-            gravity: ama.gravity,
-            ledBars: ama.ledBars,
-            linearAmplitude: ama.linearAmplitude,
-            linearBoost: ama.linearBoost,
-            lineWidth: ama.lineWidth,
-            loRes: ama.loRes,
-            lumiBars: ama.lumiBars,
-            maxDecibels: ama.maxDecibels,
-            maxFPS: ama.maxFPS,
-            maxFreq: ama.maxFreq,
-            minDecibels: ama.minDecibels,
-            minFreq: ama.minFreq,
-            mirror: ama.mirror,
-            mode: ama.mode,
-            noteLabels: ama.noteLabels,
-            outlineBars: ama.outlineBars,
-            overlay: true,
-            peakFadeTime: ama.peakFadeTime,
-            peakHoldTime: ama.peakHoldTime,
-            peakLine: ama.peakLine,
-            radial: ama.radial,
-            radialInvert: ama.radialInvert,
-            radius: ama.radius,
-            reflexAlpha: ama.reflexAlpha,
-            reflexBright: ama.reflexBright,
-            reflexFit: ama.reflexFit,
-            reflexRatio: ama.reflexRatio,
-            roundBars: ama.roundBars,
-            showFPS: ama.showFPS,
-            showPeaks: ama.showPeaks,
-            showScaleX: ama.showScaleX,
-            showScaleY: ama.showScaleY,
-            smoothing: ama.smoothing,
-            spinSpeed: ama.spinSpeed,
-            splitGradient: ama.splitGradient,
-            trueLeds: ama.trueLeds,
-            volume: ama.volume,
-            weightingFilter: (ama.weightingFilter || '') as any,
-        };
-    }, [visualizer, gradientsRegistered, isCustomGradient]);
-
-    const transformGradientForVisualizer = useCallback(
-        (gradient: {
-            colorStops: Array<{
-                color: string;
-                level?: number;
-                levelEnabled?: boolean;
-                pos?: number;
-                positionEnabled?: boolean;
-            }>;
-            dir?: string;
-        }): {
-            colorStops: (string | { color: string; level?: number; pos?: number })[];
-            dir?: string;
-        } => {
-            const transformedColorStops = gradient.colorStops.map((stop) => {
-                // If neither position nor level is enabled, return just the color string
-                if (!stop.positionEnabled && !stop.levelEnabled) {
-                    return stop.color;
-                }
-
-                // Otherwise, return an object with only enabled properties
-                const transformedStop: { color: string; level?: number; pos?: number } = {
-                    color: stop.color,
-                };
-
-                if (stop.positionEnabled && stop.pos !== undefined) {
-                    transformedStop.pos = stop.pos;
-                }
-
-                if (stop.levelEnabled && stop.level !== undefined) {
-                    transformedStop.level = stop.level;
-                }
-
-                return transformedStop;
-            });
-
-            return {
-                colorStops: transformedColorStops,
-                ...(gradient.dir ? { dir: gradient.dir } : {}),
-            };
-        },
-        [],
-    );
-
-    const registerCustomGradients = useCallback(
-        (audioMotionInstance: any) => {
-            if (visualizer.type !== 'audiomotionanalyzer') {
-                return;
-            }
-
-            const customGradients = visualizer.audiomotionanalyzer.customGradients || [];
-
-            customGradients.forEach((gradient) => {
-                try {
-                    const gradientConfig = transformGradientForVisualizer(gradient);
-
-                    audioMotionInstance.registerGradient(gradient.name, gradientConfig as any);
-                } catch (error) {
-                    console.error(`Failed to register gradient "${gradient.name}":`, error);
-                }
-            });
-
-            // Mark gradients as registered
-            setGradientsRegistered(true);
-        },
-        [visualizer, transformGradientForVisualizer],
-    );
+    }, [enabled]);
 
     useEffect(() => {
+        if (!enabled) return undefined;
         const { context } = webAudio || {};
         const inputNodes = getVisualizerAudioNodes(webAudio, playbackType);
-        const shouldRunForWebPlayback = playbackType === PlayerType.WEB && isPlaying;
-        const shouldRunForMpvLoopback =
-            playbackType === PlayerType.LOCAL && isPlaying && inputNodes.length > 0;
-
-        let audioMotion: any | undefined;
-        if (
-            inputNodes.length > 0 &&
-            context &&
-            canvasRef.current &&
-            !motion &&
+        const canAttach =
             libraryLoaded &&
-            (shouldRunForWebPlayback || shouldRunForMpvLoopback)
-        ) {
-            const AudioMotionAnalyzer = AudioMotionAnalyzerRef.current;
-            if (!AudioMotionAnalyzer) return;
+            Boolean(context) &&
+            inputNodes.length > 0 &&
+            (playbackType === PlayerType.WEB || playbackType === PlayerType.LOCAL);
 
-            // Reset gradients registered flag on new instance
-            setGradientsRegistered(false);
+        if (!canAttach || !context) return undefined;
 
-            // Create options without custom gradients on first init
-            const initOptions: any = { ...options };
+        const AudioMotionAnalyzer = AudioMotionAnalyzerRef.current;
+        if (!AudioMotionAnalyzer) return undefined;
 
-            // Replace custom gradients with default 'classic' for initial setup
-            if (visualizer.type === 'audiomotionanalyzer') {
-                const ama = visualizer.audiomotionanalyzer;
-                if (isCustomGradient(ama.gradient)) {
-                    initOptions.gradient = 'classic';
-                }
-                if (isCustomGradient(ama.gradientLeft)) {
-                    initOptions.gradientLeft = 'classic';
-                }
-                if (isCustomGradient(ama.gradientRight)) {
-                    initOptions.gradientRight = 'classic';
-                }
+        // Pre-analyzer inverse-volume gain node (never connected to speakers)
+        const compGain = context.createGain();
+        const htmlVol = isMutedRef.current
+            ? 0
+            : convertToLogVolume(Math.min(1, Math.max(0, volumeRef.current / 100)));
+        compGain.gain.setValueAtTime(htmlVol > 0.0004 ? 1 / htmlVol : 1, context.currentTime);
+        compGainRef.current = compGain;
+
+        for (const node of inputNodes) {
+            try {
+                node.connect(compGain);
+            } catch {
+                // ignore already-connected or closed node
             }
-
-            audioMotion = new AudioMotionAnalyzer(canvasRef.current, {
-                ...initOptions,
-                audioCtx: context,
-            });
-
-            // Register custom gradients (this will set gradientsRegistered to true)
-            registerCustomGradients(audioMotion);
-
-            setMotion(audioMotion);
-            for (const node of inputNodes) audioMotion.connectInput(node);
         }
 
+        const currentVis = visualizerRef.current;
+        const ama =
+            currentVis.type === 'audiomotionanalyzer' ? currentVis.audiomotionanalyzer : undefined;
+
+        const audioMotion = new AudioMotionAnalyzer(undefined, {
+            audioCtx: context,
+            channelLayout: 'single',
+            connectSpeakers: false,
+            fftSize: ama?.fftSize ?? 8192,
+            frequencyScale: ama?.frequencyScale ?? 'log',
+            maxDecibels: -14,
+            maxFreq: ama?.maxFreq ?? 16000,
+            minDecibels: -88,
+            minFreq: ama?.minFreq ?? 24,
+            mode: 1,
+            smoothing: 0.42,
+            useCanvas: false,
+            weightingFilter: (ama?.weightingFilter || 'A') as any,
+        });
+
+        audioMotion.connectInput(compGain);
+        setMotion(audioMotion);
+
         return () => {
-            if (motion) {
+            try {
+                audioMotion.destroy();
+            } catch {
+                // ignore
+            }
+            for (const node of inputNodes) {
                 try {
-                    motion.destroy();
+                    node.disconnect(compGain);
                 } catch {
-                    // ignore (e.g. already destroyed by idle timer)
+                    // ignore
                 }
-                setMotion(undefined);
             }
+            try {
+                compGain.disconnect();
+            } catch {
+                // ignore
+            }
+            if (compGainRef.current === compGain) {
+                compGainRef.current = null;
+            }
+            setMotion(undefined);
         };
-    }, [
-        accent,
-        canvasRef,
-        registerCustomGradients,
-        playbackType,
-        webAudio,
-        visualizer,
-        options,
-        isCustomGradient,
-        motion,
-        libraryLoaded,
-        isPlaying,
-    ]);
+    }, [enabled, libraryLoaded, playbackType, visualizer.type, webAudio]);
 
-    // Kill visualizer after 5 seconds of pause
     useEffect(() => {
-        if (isPlaying) {
-            if (pauseTimerRef.current) {
-                clearTimeout(pauseTimerRef.current);
-                pauseTimerRef.current = undefined;
-            }
-            return;
+        const compGain = compGainRef.current;
+        const ctx = webAudio?.context;
+        if (!compGain || !ctx) return;
+
+        const htmlVol = isMuted ? 0 : convertToLogVolume(Math.min(1, Math.max(0, volume / 100)));
+        const targetGain = htmlVol > 0.0004 ? 1 / htmlVol : 1;
+        try {
+            compGain.gain.setTargetAtTime(targetGain, ctx.currentTime, 0.015);
+        } catch {
+            // ignore if context closing
         }
+    }, [isMuted, volume, webAudio]);
 
-        if (!motion) return;
-
-        pauseTimerRef.current = setTimeout(() => {
-            setMotion((current) => {
-                if (current) {
-                    try {
-                        current.destroy();
-                    } catch {
-                        // ignore
-                    }
-                }
-                return undefined;
-            });
-            pauseTimerRef.current = undefined;
-        }, 5000);
-
-        return () => {
-            if (pauseTimerRef.current) {
-                clearTimeout(pauseTimerRef.current);
-                pauseTimerRef.current = undefined;
-            }
-        };
-    }, [isPlaying, motion]);
-
-    // Re-register custom gradients when they change
-    useEffect(() => {
-        if (motion && visualizer.type === 'audiomotionanalyzer') {
-            setGradientsRegistered(false);
-            registerCustomGradients(motion);
-        }
-    }, [
-        motion,
-        registerCustomGradients,
-        visualizer.audiomotionanalyzer.customGradients,
-        visualizer.type,
-    ]);
-
-    // Update visualizer settings when they change
-    useEffect(() => {
-        if (motion) {
-            motion.setOptions(options);
-        }
-    }, [motion, options]);
-
-    return <div className={styles.visualizer} ref={canvasRef} style={{ opacity }} />;
+    return motion;
 };
 
-export const Visualizer = () => {
+// Minimal hover-reveal visualizer controls (rendered IN FRONT OF the persistent shoji fluted glass)
+export const VisualizerControls = () => {
     const { expanded, visualizerExpanded, visualizerReturnToPlayer } = useFullScreenPlayerStore();
     const { setStore } = useFullScreenPlayerStoreActions();
 
@@ -373,29 +261,35 @@ export const Visualizer = () => {
     };
 
     return (
+        <Group className={styles.iconGroup} gap={6} pos="absolute" right={20} top={20}>
+            <ActionIcon
+                icon={visualizerExpanded ? 'shrink' : 'expand'}
+                iconProps={{ size: 'lg' }}
+                onClick={handleToggleFullscreen}
+                variant="subtle"
+            />
+            <ActionIcon
+                icon="settings2"
+                iconProps={{ size: 'lg' }}
+                onClick={openVisualizerSettingsModal}
+                variant="subtle"
+            />
+        </Group>
+    );
+};
+
+// Standalone Visualizer (used in FullScreenVisualizer overlay when expanded to full viewport)
+export const Visualizer = () => {
+    const albumPalette = useAlbumPalette();
+    const playerStatus = usePlayerStatus();
+    const isPlaying = playerStatus === PlayerStatus.PLAYING;
+    const motion = useVolumeIndependentMotion(true);
+
+    return (
         <div className={styles.container}>
-            <Group
-                className={styles.iconGroup}
-                gap="xs"
-                pos="absolute"
-                right="var(--theme-spacing-sm)"
-                top="var(--theme-spacing-sm)"
-            >
-                <ActionIcon
-                    icon={visualizerExpanded ? 'shrink' : 'expand'}
-                    iconProps={{ size: 'lg' }}
-                    onClick={handleToggleFullscreen}
-                    variant="subtle"
-                />
-                <ActionIcon
-                    icon="settings2"
-                    iconProps={{ size: 'lg' }}
-                    onClick={openVisualizerSettingsModal}
-                    variant="subtle"
-                />
-            </Group>
+            <VisualizerControls />
             <ComponentErrorBoundary>
-                <VisualizerInner />
+                <GlassBands isPlaying={isPlaying} motion={motion} palette={albumPalette} showEq />
             </ComponentErrorBoundary>
         </div>
     );

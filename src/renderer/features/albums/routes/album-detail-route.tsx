@@ -13,13 +13,12 @@ import {
     LibraryBackgroundOverlay,
 } from '/@/renderer/features/shared/components/library-background-overlay';
 import { LibraryContainer } from '/@/renderer/features/shared/components/library-container';
-import { LibraryHeaderBar } from '/@/renderer/features/shared/components/library-header-bar';
 import { PageErrorBoundary } from '/@/renderer/features/shared/components/page-error-boundary';
 import { useFastAverageColor } from '/@/renderer/hooks';
 import { useAlbumBackground, useCurrentServerId } from '/@/renderer/store';
 import { LibraryItem } from '/@/shared/types/domain-types';
 
-const ALBUM_DETAIL_BG_FALLBACK = 'var(--theme-colors-foreground-muted)';
+const ALBUM_DETAIL_BG_FALLBACK = 'transparent';
 
 const AlbumDetailRoute = () => {
     const scrollAreaRef = useRef<HTMLDivElement>(null);
@@ -52,24 +51,7 @@ const AlbumDetailRoute = () => {
 
     return (
         <AnimatedPage key={`album-detail-${albumId}`}>
-            <NativeScrollArea
-                pageHeaderProps={{
-                    backgroundColor: backgroundColor ?? ALBUM_DETAIL_BG_FALLBACK,
-                    children: (
-                        <LibraryHeaderBar>
-                            <LibraryHeaderBar.PlayButton
-                                ids={[albumId]}
-                                itemType={LibraryItem.ALBUM}
-                                variant="default"
-                            />
-                            <LibraryHeaderBar.Title>{detailQuery.data.name}</LibraryHeaderBar.Title>
-                        </LibraryHeaderBar>
-                    ),
-                    offset: 200,
-                    target: headerRef,
-                }}
-                ref={scrollAreaRef}
-            >
+            <NativeScrollArea ref={scrollAreaRef}>
                 {showBlurredImage ? (
                     <LibraryBackgroundImage
                         blur={albumBackgroundBlur}

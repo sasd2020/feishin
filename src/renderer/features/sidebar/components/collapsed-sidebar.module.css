@@ -3,13 +3,60 @@
     display: flex;
     flex-direction: column;
     height: 100%;
-    max-height: calc(100vh - 119px);
+    max-height: calc(100vh - 90px);
     user-select: none;
 }
 
 .sidebar-container.web,
 .sidebar-container.linux {
-    max-height: calc(100vh - 149px);
+    max-height: calc(100vh - 90px);
+}
+
+.top-controls {
+    box-sizing: border-box;
+    flex-shrink: 0;
+    height: 143px;
+    border-bottom: 1px solid var(--japandi-line, rgb(255 255 255 / 6%));
+}
+
+.expand-row {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 50px;
+}
+
+.expand-button {
+    width: 100%;
+    height: 50px;
+    padding: 0;
+}
+
+.nav-row {
+    height: 46px;
+}
+
+.nav-button {
+    width: 100%;
+    height: 46px;
+    padding: 0;
+}
+
+.menu-item {
+    justify-content: center;
+    height: 46px;
+    padding: 0 !important;
+}
+
+.sidebar-nav-item {
+    justify-content: center;
+    height: 52px;
+    padding: 0 !important;
+}
+
+.scroll-area {
+    flex: 1;
+    min-height: 0;
 }
 
 .server-icon {

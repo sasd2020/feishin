@@ -1,0 +1,880 @@
+/* stylelint-disable selector-class-pattern */
+@import url('https://fonts.googleapis.com/css2?family=Alegreya:ital,wght@0,400;0,500;0,700;1,400&family=Alegreya+Sans:wght@400;500;700&family=Noto+Serif+TC:wght@400;600&family=Noto+Sans+TC:wght@400;500&display=swap');
+
+@property --japandi-ambient-color {
+    syntax: '<color>';
+    inherits: true;
+    initial-value: transparent;
+}
+
+/* Japandi shared stylesheet (Dark ink-paper & Light washi).
+   Quiet controls, generous breathing room, oak/moss accents kept restrained. */
+
+/* ---------- Type: serif titles at a light weight, clean sans elsewhere ---------- */
+:root {
+    --theme-content-font-family:
+        'Alegreya Sans', 'Noto Sans TC', 'PingFang TC', system-ui, sans-serif !important;
+    --japandi-serif: 'Alegreya', 'Noto Serif TC', 'Songti TC', georgia, serif;
+    --japandi-ease: cubic-bezier(0.22, 0.8, 0.24, 1);
+
+    transition: --japandi-ambient-color 1.4s ease;
+}
+
+::selection {
+    color: var(--theme-colors-foreground);
+    background: var(--japandi-selection);
+}
+
+.fs-text-title-module-root,
+.fs-library-header-module-title,
+.fs-item-card-module-row.fs-item-card-module-bold,
+.fs-full-screen-player-image-module-metadata-container h1,
+.fs-left-controls-module-line-item:not(.fs-left-controls-module-secondary) {
+    font-family: var(--japandi-serif) !important;
+    font-weight: 400 !important;
+    letter-spacing: 0.01em;
+}
+
+/* Album name bright & legible (Alegreya has a small x-height), artist quiet */
+.fs-item-card-module-detail-container {
+    gap: 2px !important;
+    padding-top: 10px !important;
+}
+
+.fs-item-card-module-row.fs-item-card-module-bold {
+    font-size: 16.5px !important;
+    font-weight: 500 !important;
+    line-height: 1.35 !important;
+    color: var(--theme-colors-foreground) !important;
+}
+
+.fs-item-card-module-row.fs-item-card-module-muted {
+    font-size: 13.5px !important;
+    line-height: 1.35 !important;
+}
+
+.fs-left-controls-module-metadata-stack {
+    gap: 2px !important;
+}
+
+.fs-left-controls-module-line-item {
+    max-width: 28vw !important;
+}
+
+.fs-left-controls-module-line-item:not(.fs-left-controls-module-secondary),
+.fs-left-controls-module-line-item:not(.fs-left-controls-module-secondary) .mantine-Text-root,
+.fs-left-controls-module-line-item:not(.fs-left-controls-module-secondary) a {
+    font-family: var(--japandi-serif) !important;
+    font-size: 17px !important;
+    font-weight: 500 !important;
+    line-height: 1.3 !important;
+    color: var(--theme-colors-foreground) !important;
+    letter-spacing: 0.01em;
+}
+
+.fs-left-controls-module-line-item.fs-left-controls-module-secondary,
+.fs-left-controls-module-line-item.fs-left-controls-module-secondary .mantine-Text-root,
+.fs-left-controls-module-line-item.fs-left-controls-module-secondary a {
+    font-size: 14px !important;
+    font-weight: 400 !important;
+    line-height: 1.35 !important;
+    color: var(--theme-colors-foreground-muted) !important;
+}
+
+.fs-left-controls-module-line-item.fs-left-controls-module-secondary:nth-child(3),
+.fs-left-controls-module-line-item.fs-left-controls-module-secondary:nth-child(3) .mantine-Text-root,
+.fs-left-controls-module-line-item.fs-left-controls-module-secondary:nth-child(3) a {
+    font-size: 13px !important;
+    opacity: 0.78;
+}
+
+/* Tabular figures so timers, track numbers and durations stay vertically aligned */
+.fs-playerbar-slider-module-slider-value-wrapper,
+.fs-item-table-list-column-module-container,
+.fs-item-detail-list-module-track-cell,
+.fs-badge-module-root {
+    font-variant-numeric: tabular-nums;
+}
+
+/* ---------- Surfaces & pre-baked dry matte washi-paper tiles ---------- */
+
+/* Uses pre-baked seamless WebP tiles (zero SVG filter or blend-mode overhead)
+   so 4K/Retina scrolling stays locked at full frame rate while covers stay crisp. */
+html {
+    background-color: var(--japandi-bg);
+    background-image: var(--japandi-paper-tile);
+    background-repeat: repeat;
+    background-size: 256px 256px;
+}
+
+#main-content,
+.fs-side-drawer-queue-module-container {
+    position: relative;
+    background-color: var(--japandi-bg) !important;
+    background-image: var(--japandi-paper-tile) !important;
+    background-repeat: repeat !important;
+    background-size: 256px 256px !important;
+}
+
+.fs-left-sidebar-module-container,
+.fs-right-sidebar-module-container {
+    background-color: var(--japandi-bg-alt) !important;
+    background-image: var(--japandi-paper-tile-alt) !important;
+    background-repeat: repeat !important;
+    background-size: 256px 256px !important;
+}
+
+.fs-left-sidebar-module-container {
+    border-right: none !important;
+}
+
+.fs-left-sidebar-module-viewport {
+    border-right: 1px solid var(--japandi-line);
+}
+
+/* Let the sidebar's ink-paper surface show through inner wrapper & accordions */
+.fs-sidebar-module-container,
+.fs-sidebar-module-accordion-content {
+    background: transparent !important;
+}
+
+/* Docked bottom-left cover art in the sidebar */
+.fs-sidebar-module-image-container {
+    padding: 12px 14px 14px !important;
+    border-top: 1px solid var(--japandi-line);
+}
+
+.fs-sidebar-module-sidebar-image {
+    outline: 1px solid var(--japandi-cover-line);
+    outline-offset: -1px;
+    border-radius: 10px !important;
+    box-shadow: var(--japandi-cover-shadow-hover);
+    transition:
+        transform 0.5s var(--japandi-ease),
+        box-shadow 0.5s var(--japandi-ease);
+}
+
+.fs-sidebar-module-image-container:hover .fs-sidebar-module-sidebar-image {
+    transform: scale(1.012);
+}
+
+.fs-player-bar-module-container {
+    background-color: var(--japandi-bg-alt) !important;
+    background-image: var(--japandi-paper-tile-alt) !important;
+    background-repeat: repeat !important;
+    background-size: 256px 256px !important;
+    border-top: 1px solid var(--japandi-line);
+}
+
+.fs-playerbar-module-container {
+    border-top: none !important;
+}
+
+/* ---------- Now-playing ambient cover glow ---------- */
+html[data-has-ambient='true'] #main-content::before {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    pointer-events: none;
+    content: '';
+    background:
+        radial-gradient(
+            ellipse 55% 36% at 18% 100%,
+            color-mix(in srgb, var(--japandi-ambient-color) var(--japandi-ambient-bottom), transparent),
+            transparent 72%
+        ),
+        radial-gradient(
+            ellipse 60% 24% at 55% 0%,
+            color-mix(in srgb, var(--japandi-ambient-color) var(--japandi-ambient-top), transparent),
+            transparent 75%
+        );
+}
+
+html[data-has-ambient='true'] .fs-player-bar-module-container {
+    border-top-color: color-mix(in srgb, var(--japandi-ambient-color) 24%, var(--japandi-line));
+}
+
+/* ---------- Buttons: unified concentric radii & flat quiet tonal Japandi surfaces ---------- */
+.fs-button-module-root:not(.fs-play-button-module-text-button),
+.fs-action-icon-module-root:not(.fs-play-button-module-text-button),
+.fs-play-button-module-wide-text-button,
+.fs-segmented-control-module-root {
+    border-radius: var(--japandi-radius-control) !important;
+}
+
+.fs-segmented-control-module-label {
+    border-radius: var(--japandi-radius-chip) !important;
+}
+
+.fs-button-module-root[data-variant='subtle']:hover,
+.fs-button-module-root[data-variant='subtle']:active,
+.fs-button-module-root[data-variant='subtle']:focus-visible,
+.fs-action-icon-module-root[data-variant='subtle']:hover,
+.fs-action-icon-module-root[data-variant='subtle']:active,
+.fs-action-icon-module-root[data-variant='subtle']:focus-visible {
+    background: var(--japandi-glass-btn-bg) !important;
+}
+
+.fs-play-button-module-text-button,
+.fs-player-button-module-main,
+.fs-item-card-controls-module-primary {
+    color: var(--theme-colors-foreground) !important;
+    background: var(--japandi-glass) !important;
+    border: none !important;
+    box-shadow: none !important;
+    backdrop-filter: none !important;
+}
+
+.fs-play-button-module-text-button:hover,
+.fs-player-button-module-main:hover,
+.fs-item-card-controls-module-primary:hover {
+    background: var(--japandi-glass-hover) !important;
+}
+
+.fs-feature-carousel-module-nav-arrow-left,
+.fs-feature-carousel-module-nav-arrow-right {
+    background: var(--japandi-fs-pill-bg) !important;
+    border: none !important;
+    box-shadow: none !important;
+    backdrop-filter: none !important;
+}
+
+.fs-feature-carousel-module-nav-arrow-left:hover,
+.fs-feature-carousel-module-nav-arrow-right:hover {
+    background: var(--japandi-fs-pill-hover) !important;
+    border: none !important;
+}
+
+.fs-play-button-module-text-button svg,
+.fs-player-button-module-main svg,
+.fs-item-card-controls-module-primary svg {
+    color: var(--theme-colors-foreground) !important;
+    fill: currentcolor !important;
+}
+
+/* ---------- Sidebar: quiet items, hairline oak indicator on active ---------- */
+.fs-left-sidebar-module-container a[href='#/library/artists'],
+.fs-left-sidebar-module-container a[href='#/library/genres'],
+.fs-left-sidebar-module-container a[href='#/library/folders'],
+.fs-left-sidebar-module-container a[href='#/radio'] {
+    display: none !important;
+}
+
+.fs-collapsed-sidebar-item-module-text-wrapper {
+    display: none !important;
+}
+
+.fs-sidebar-item-module-link {
+    position: relative;
+    border-radius: var(--japandi-radius-control);
+    transition:
+        color 0.2s ease,
+        background-color 0.2s ease;
+}
+
+.fs-sidebar-item-module-link:hover {
+    background: var(--japandi-hover);
+}
+
+.fs-sidebar-item-module-link.fs-sidebar-item-module-active {
+    color: var(--theme-colors-primary) !important;
+    background: var(--japandi-active-bg);
+}
+
+.fs-sidebar-item-module-link.fs-sidebar-item-module-active::before {
+    position: absolute;
+    top: 22%;
+    bottom: 22%;
+    left: 2px;
+    width: 2px;
+    content: '';
+    background: var(--theme-colors-primary);
+    border-radius: 2px;
+}
+
+/* ---------- Album cards: quiet metadata, framed covers, gentle breathing ---------- */
+.fs-item-card-module-detail-container > .fs-item-card-module-row:nth-child(n + 3),
+.fs-item-card-module-rating-badge,
+.fs-item-card-controls-module-secondary,
+.fs-item-card-controls-module-rating {
+    display: none !important;
+}
+
+.fs-item-grid-list-module-item-grid-container {
+    padding-left: 24px !important;
+}
+
+.fs-item-card-module-container {
+    contain: layout style paint;
+}
+
+.fs-item-card-module-image-container,
+.fs-image-module-image {
+    border-radius: 8px !important;
+}
+
+.fs-item-card-module-image-container {
+    outline: 1px solid var(--japandi-cover-line);
+    outline-offset: -1px;
+    box-shadow: 0 6px 18px rgb(0 0 0 / 26%);
+    transition: transform 0.45s var(--japandi-ease);
+    will-change: transform;
+}
+
+.fs-item-card-module-image-container img {
+    transition: transform 0.55s var(--japandi-ease);
+    will-change: transform;
+}
+
+.fs-item-card-module-image-container:hover::before {
+    opacity: var(--japandi-hover-scrim) !important;
+}
+
+.fs-item-card-module-container:hover .fs-item-card-module-image-container {
+    transform: translate3d(0, -2px, 0);
+}
+
+.fs-item-card-module-container:hover .fs-item-card-module-image-container img {
+    transform: scale(1.022);
+}
+
+/* ---------- Album & artist detail headers: editorial serif, softer veil ---------- */
+.fs-library-header-module-title {
+    line-height: 1.16 !important;
+}
+
+.fs-library-header-module-image {
+    outline: 1px solid var(--japandi-cover-line);
+    outline-offset: -1px;
+    border-radius: 10px !important;
+}
+
+.fs-library-header-module-image-section {
+    filter: var(--japandi-header-cover-shadow) !important;
+}
+
+.fs-library-background-overlay-module-overlay {
+    height: 460px !important;
+    background-image: none !important;
+    opacity: var(--japandi-album-tint-opacity) !important;
+    mask-image:
+        linear-gradient(to bottom, rgb(0 0 0 / 100%) 0%, rgb(0 0 0 / 42%) 52%, transparent 100%),
+        radial-gradient(
+            ellipse 80% 95% at 18% 12%,
+            rgb(0 0 0 / 100%) 0%,
+            rgb(0 0 0 / 48%) 58%,
+            transparent 100%
+        );
+    mask-composite: intersect;
+}
+
+.fs-library-background-overlay-module-background-image-stack {
+    mask-image: linear-gradient(to bottom, rgb(0 0 0 / 100%) 0%, rgb(0 0 0 / 50%) 55%, transparent 100%);
+}
+
+.fs-library-background-overlay-module-background-image {
+    opacity: 0.36 !important;
+}
+
+.fs-library-background-overlay-module-background-image-overlay {
+    display: none !important;
+}
+
+/* ---------- Sticky page & track headers: exact matching ink-paper tile, zero blur cost ---------- */
+.fs-page-header-module-container {
+    background-color: var(--japandi-bg) !important;
+    background-image: var(--japandi-paper-tile) !important;
+    background-repeat: repeat !important;
+    background-size: 256px 256px !important;
+    border-bottom: 1px solid var(--japandi-line);
+    transition:
+        opacity 0.25s ease,
+        visibility 0.25s ease !important;
+}
+
+.fs-page-header-module-background-image,
+.fs-page-header-module-background-image-overlay,
+.fs-page-header-module-container .fs-library-background-overlay-module-overlay {
+    display: none !important;
+}
+
+/* Album & artist detail: hide external link badges (Last.fm / MusicBrainz / Qobuz / Spotify) */
+.mantine-Stack-root:has(> .fs-album-detail-content-module-external-links-group),
+.mantine-Grid-col:has(a[href*='last.fm/music']),
+.mantine-Grid-col:has(a[href*='open.spotify.com']),
+.mantine-Grid-col:has(a[href*='musicbrainz.org']) {
+    display: none !important;
+}
+
+.fs-album-detail-content-module-metadata-column:has(
+        .fs-album-detail-content-module-external-links-group
+    ):not(:has(.fs-album-detail-content-module-metadata-pill-group)) {
+    display: none !important;
+}
+
+/* ---------- Track tables: softer gridlines, moss playing bar ---------- */
+.fs-item-table-list-module-sticky-header,
+.fs-item-table-list-module-sticky-group-row {
+    background-color: var(--japandi-bg) !important;
+    background-image: var(--japandi-paper-tile) !important;
+    background-repeat: repeat !important;
+    background-size: 256px 256px !important;
+    border-bottom-color: var(--japandi-line) !important;
+}
+
+.fs-item-table-list-column-module-header-content {
+    font-size: 0.75rem !important;
+    font-weight: 500;
+    color: var(--theme-colors-foreground-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+}
+
+.fs-item-table-list-column-module-container.fs-item-table-list-column-module-alternate-row-even {
+    background-color: transparent !important;
+}
+
+.fs-item-table-list-column-module-container.fs-item-table-list-column-module-alternate-row-odd {
+    background-color: var(--japandi-hover) !important;
+}
+
+.fs-item-table-list-column-module-container.fs-item-table-list-column-module-with-horizontal-border {
+    border-bottom-color: var(--japandi-line) !important;
+}
+
+.fs-item-table-list-column-module-container.fs-item-table-list-column-module-data-row::before {
+    background-color: transparent !important;
+    background-image: linear-gradient(
+        90deg,
+        var(--row-overlay-color) 0%,
+        var(--row-overlay-color) 52%,
+        color-mix(in srgb, var(--row-overlay-color) 38%, transparent) 78%,
+        transparent 100%
+    );
+    background-repeat: no-repeat;
+    background-position: calc(var(--cell-left, 0px) * -1) 0;
+    background-size: var(--row-total-width, 100%) 100%;
+}
+
+.fs-item-table-list-column-module-container.fs-item-table-list-column-module-data-row[data-row-active='true'] {
+    --row-overlay-color: var(--japandi-playing-row);
+}
+
+.fs-item-table-list-column-module-container.fs-item-table-list-column-module-data-row[data-row-active='true'][data-first-col='true']:not(
+        [data-row-dragged-over]
+    )::after {
+    position: absolute;
+    top: 6px;
+    bottom: 6px;
+    left: 0;
+    z-index: 3;
+    width: 2px;
+    pointer-events: none;
+    content: '';
+    background: var(--japandi-moss);
+    border-radius: 1px;
+}
+
+.fs-album-detail-content-module-disc-group-row-cell {
+    background-color: transparent !important;
+    border-bottom: 1px solid var(--japandi-line);
+}
+
+/* ---------- Full-screen player & lyrics: matte Liquid Glass + flat Japandi controls ---------- */
+.fs-full-screen-player-module-container {
+    background-color: transparent !important;
+    background-image: var(--japandi-fs-glass-bg) !important;
+    box-shadow: none;
+    backdrop-filter: var(--japandi-fs-glass-blur);
+}
+
+.fs-full-screen-player-module-background-image,
+.fs-full-screen-player-module-background-overlay,
+.fs-full-screen-player-module-background-image-overlay {
+    display: none !important;
+}
+
+.fs-full-screen-player-module-responsive-container {
+    max-width: none !important;
+    margin: 0 !important;
+}
+
+.fs-full-screen-player-module-image-column {
+    padding: 2rem 0;
+}
+
+.fs-full-screen-player-module-container .full-screen-player-controls-container {
+    gap: 4px !important;
+    padding: 4px !important;
+    margin: 0 !important;
+    background: var(--japandi-glass-btn-bg) !important;
+    border: 1px solid var(--japandi-glass-btn-border) !important;
+    border-radius: var(--japandi-radius-pill) !important;
+    box-shadow: 0 8px 24px rgb(0 0 0 / 22%) !important;
+    opacity: 0.82;
+    backdrop-filter: blur(18px) saturate(1.2) !important;
+    transition:
+        opacity 0.2s ease,
+        background-color 0.2s ease,
+        border-color 0.2s ease;
+}
+
+.fs-full-screen-player-module-container > .full-screen-player-controls-container {
+    top: 20px !important;
+    left: 20px !important;
+}
+
+.fs-full-screen-player-module-container .fs-full-screen-player-queue-module-controls-container {
+    right: 20px !important;
+    bottom: 20px !important;
+    z-index: 60 !important;
+    opacity: 0 !important;
+}
+
+.fs-full-screen-player-module-container
+    .fs-full-screen-player-queue-module-controls-container
+    > div {
+    display: flex;
+    align-items: center;
+}
+
+.fs-full-screen-player-module-container .full-screen-player-controls-container:hover {
+    background: var(--japandi-glass-btn-hover) !important;
+    border-color: var(--japandi-glass-btn-border-hover) !important;
+    opacity: 1;
+}
+
+.fs-full-screen-player-module-container:hover > .full-screen-player-controls-container {
+    opacity: 0.96;
+}
+
+.fs-full-screen-player-module-container:hover
+    .fs-full-screen-player-queue-module-grid-container-collapsed
+    + .fs-full-screen-player-queue-module-controls-container {
+    opacity: 0.72 !important;
+}
+
+.fs-full-screen-player-queue-module-grid-container:hover
+    + .fs-full-screen-player-queue-module-controls-container,
+.fs-full-screen-player-module-container
+    .fs-full-screen-player-queue-module-controls-container:hover,
+.fs-full-screen-player-module-container
+    .fs-full-screen-player-queue-module-controls-container:focus-within {
+    opacity: 1 !important;
+}
+
+.fs-full-screen-player-queue-module-grid-container:hover
+    .fs-visualizer-module-icon-group
+    > * {
+    opacity: 1 !important;
+}
+
+.fs-full-screen-player-module-container
+    .full-screen-player-controls-container
+    .mantine-ActionIcon-root {
+    width: 34px !important;
+    min-width: 34px !important;
+    height: 34px !important;
+    min-height: 34px !important;
+    border-radius: var(--japandi-radius-chip) !important;
+}
+
+.fs-full-screen-player-module-container
+    .full-screen-player-controls-container
+    .mantine-ActionIcon-root:hover {
+    background: var(--japandi-glass-btn-hover) !important;
+}
+
+.fs-full-screen-player-image-module-image {
+    outline: 1px solid var(--japandi-fs-glass-border);
+    outline-offset: -1px;
+    border-radius: 14px !important;
+    box-shadow: var(--japandi-fs-cover-shadow);
+    filter: none !important;
+}
+
+.fs-full-screen-player-image-module-metadata-container h1 {
+    line-height: 1.2;
+    letter-spacing: 0.015em;
+    text-shadow: var(--japandi-fs-lyric-shadow);
+}
+
+/* Light-theme natural hinoki/cedar shoji wood stile */
+[data-mantine-color-scheme='light'] .fs-full-screen-player-queue-module-shoji-frame {
+    background-color: #c2b29b;
+    background-image:
+        repeating-linear-gradient(
+            90deg,
+            rgb(60 44 26 / 4%) 0,
+            rgb(60 44 26 / 4%) 1px,
+            transparent 1px,
+            transparent 3px
+        ),
+        linear-gradient(
+            90deg,
+            #ad9c85 0%,
+            #d3c5b1 26%,
+            #c6b69f 58%,
+            #a7967f 88%,
+            #8c7b66 100%
+        );
+    box-shadow:
+        -18px 0 36px rgb(36 33 29 / 18%),
+        -3px 0 10px rgb(36 33 29 / 14%),
+        inset 1px 0 0 rgb(255 252 246 / 55%),
+        inset -1px 0 0 rgb(36 33 29 / 22%),
+        3px 0 8px rgb(36 33 29 / 14%);
+}
+
+.fs-full-screen-player-queue-module-grid-container {
+    padding: 0 !important;
+}
+
+.fs-full-screen-player-queue-module-grid-container::before {
+    display: none !important;
+}
+
+.fs-lyrics-module-settings-icon,
+.fs-visualizer-module-icon-group .fs-action-icon-module-root {
+    width: 36px !important;
+    min-width: 36px !important;
+    height: 36px !important;
+    min-height: 36px !important;
+    border: 1px solid transparent !important;
+    border-radius: var(--japandi-radius-control) !important;
+    transition:
+        opacity 0.2s ease,
+        background-color 0.2s ease,
+        border-color 0.2s ease;
+}
+
+.fs-lyrics-module-settings-icon:hover,
+.fs-lyrics-module-settings-icon:focus-visible,
+.fs-visualizer-module-icon-group .fs-action-icon-module-root:hover,
+.fs-visualizer-module-icon-group .fs-action-icon-module-root:focus-visible {
+    background: var(--japandi-glass-btn-bg) !important;
+    border-color: var(--japandi-glass-btn-border) !important;
+    backdrop-filter: blur(14px) saturate(1.18);
+}
+
+.fs-lyrics-module-actions-container .fs-number-input-module-input {
+    background: var(--japandi-glass-btn-bg) !important;
+    border: 1px solid var(--japandi-glass-btn-border) !important;
+    border-radius: var(--japandi-radius-control) !important;
+    backdrop-filter: blur(14px) saturate(1.15);
+}
+
+.fs-full-screen-player-queue-module-module-content {
+    position: relative;
+    z-index: 1;
+}
+
+.fs-lyric-line-module-lyric-line {
+    font-family: var(--japandi-serif) !important;
+    font-weight: 400 !important;
+    line-height: 1.48 !important;
+    letter-spacing: 0.01em;
+    text-shadow: var(--japandi-fs-lyric-shadow);
+    transition:
+        opacity 0.55s var(--japandi-ease),
+        transform 0.55s var(--japandi-ease),
+        filter 0.55s var(--japandi-ease) !important;
+}
+
+.fs-lyric-line-module-lyric-line.synchronized:not(.lyrics-line-active, .lyrics-line-animating, .lyrics-line-pre-animating, .active) {
+    opacity: 0.34 !important;
+    filter: blur(0.65px);
+}
+
+.fs-lyric-line-module-lyric-line.lyrics-line-active,
+.fs-lyric-line-module-lyric-line.lyrics-line-animating,
+.fs-lyric-line-module-lyric-line.lyrics-line-pre-animating,
+.fs-lyric-line-module-lyric-line.active {
+    color: var(--theme-colors-foreground);
+    text-shadow:
+        0 2px 14px rgb(0 0 0 / 56%),
+        0 0 26px color-mix(in srgb, var(--theme-colors-primary) 34%, transparent),
+        0 6px 18px color-mix(in srgb, var(--theme-colors-foreground) 16%, transparent);
+    filter: blur(0);
+}
+
+/* ---------- Player bar: stripped-back controls, 2px hairline progress ---------- */
+.fs-playerbar-module-right-grid-item > div > .mantine-Group-root:first-child {
+    visibility: hidden;
+}
+
+.fs-playerbar-module-right-grid-item > div > .mantine-Group-root:nth-child(2) > :nth-child(-n + 2) {
+    display: none !important;
+}
+
+.fs-left-controls-module-image {
+    overflow: hidden;
+    outline: 1px solid var(--japandi-cover-line);
+    outline-offset: -1px;
+    border-radius: 6px;
+    box-shadow: 0 4px 14px rgb(0 0 0 / 22%);
+}
+
+.fs-playerbar-slider-module-slider-value-wrapper,
+.fs-playerbar-slider-module-slider-value-wrapper .mantine-Text-root {
+    font-size: 13px !important;
+    font-weight: 500 !important;
+    color: var(--theme-colors-foreground-muted) !important;
+}
+
+.fs-playerbar-module-right-grid-item .mantine-ActionIcon-root {
+    color: var(--theme-colors-foreground);
+    opacity: 0.78;
+    transition: opacity 0.2s ease;
+}
+
+.fs-playerbar-module-right-grid-item .mantine-ActionIcon-root:hover {
+    opacity: 1;
+}
+
+.fs-playerbar-slider-module-slider-container .mantine-Slider-track {
+    height: 2px !important;
+}
+
+.fs-playerbar-slider-module-slider-container .mantine-Slider-thumb {
+    opacity: 0;
+    transition: opacity 0.2s ease;
+}
+
+.fs-playerbar-slider-module-slider-container:hover .mantine-Slider-thumb {
+    opacity: 1;
+}
+
+.fs-playerbar-slider-module-root:hover .fs-playerbar-slider-module-bar {
+    box-shadow: 0 0 8px color-mix(in srgb, var(--theme-colors-primary) 45%, transparent);
+}
+
+/* ---------- A-Z index: hidden until the pointer reaches it ---------- */
+.fs-alphabet-index-module-index {
+    opacity: 0;
+    transition: opacity 0.3s ease;
+}
+
+.fs-alphabet-index-module-index:hover,
+.fs-alphabet-index-module-index.fs-alphabet-index-module-dragging {
+    opacity: 1;
+}
+
+/* ---------- Home view: calmer rhythm & shelf spacing ---------- */
+.fs-grid-carousel-module-grid-carousel {
+    gap: 1.1rem !important;
+    padding-bottom: 0.75rem;
+}
+
+.fs-grid-carousel-module-indicator-track {
+    height: 2px !important;
+    border-radius: 1px !important;
+}
+
+/* ---------- Secondary chrome: tooltips, badges, inputs, filter bar, menus ---------- */
+.fs-tooltip-module-tooltip {
+    padding: 5px 10px !important;
+    font-size: 0.8rem !important;
+    letter-spacing: 0.02em;
+    background: var(--japandi-surface) !important;
+    border: 1px solid var(--japandi-border-strong) !important;
+    border-radius: var(--japandi-radius-chip) !important;
+    box-shadow: var(--japandi-menu-shadow) !important;
+}
+
+.fs-badge-module-root {
+    padding: 2px 7px !important;
+    font-size: 0.72rem !important;
+    font-weight: 500 !important;
+    color: var(--theme-colors-foreground-muted) !important;
+    letter-spacing: 0.04em;
+    background: var(--japandi-badge-bg) !important;
+    border: 1px solid var(--japandi-border-strong) !important;
+    border-radius: var(--japandi-radius-chip) !important;
+}
+
+.fs-text-input-module-input,
+.fs-number-input-module-input,
+.fs-select-module-input,
+.fs-multi-select-module-input {
+    border: 1px solid var(--japandi-border-strong) !important;
+    border-radius: var(--japandi-radius-control) !important;
+    transition: border-color 0.2s ease;
+}
+
+.fs-text-input-module-input:focus,
+.fs-text-input-module-input:focus-visible,
+.fs-number-input-module-input:focus,
+.fs-number-input-module-input:focus-visible,
+.fs-select-module-input:focus,
+.fs-select-module-input:focus-visible {
+    border-color: var(--japandi-focus-border) !important;
+}
+
+.fs-filter-bar-module-filter-bar {
+    border-bottom-color: var(--japandi-line) !important;
+}
+
+.mantine-Modal-overlay {
+    background: var(--japandi-modal-overlay-bg) !important;
+    backdrop-filter: blur(4px);
+}
+
+.fs-modal-module-header {
+    background: transparent !important;
+}
+
+.fs-modal-module-content,
+.fs-select-module-dropdown,
+.fs-popover-module-dropdown,
+.fs-context-menu-module-content,
+.fs-dropdown-menu-module-menu-dropdown {
+    background: var(--japandi-info-glass-bg) !important;
+    border: 1px solid var(--japandi-info-glass-border) !important;
+    border-radius: var(--japandi-radius-card) !important;
+    box-shadow: var(--japandi-menu-shadow) !important;
+    filter: none !important;
+    backdrop-filter: blur(26px) saturate(1.12);
+}
+
+.fs-dropdown-menu-module-menu-item,
+.fs-context-menu-module-item,
+.fs-select-module-option {
+    border-radius: var(--japandi-radius-chip) !important;
+}
+
+/* Global Search / Command Palette: airy translucent frosted glass */
+.fs-modal-module-content:has([cmdk-root]) {
+    background: var(--japandi-search-glass-bg) !important;
+    backdrop-filter: blur(28px) saturate(1.16);
+}
+
+.fs-modal-module-content:has([cmdk-root]) .fs-text-input-module-input {
+    background: var(--japandi-search-input-bg) !important;
+    border-color: var(--japandi-info-glass-border) !important;
+    border-radius: var(--japandi-radius-control) !important;
+}
+
+.fs-modal-module-content:has([cmdk-root]) [cmdk-item][data-selected='true'],
+.fs-modal-module-content:has([cmdk-root]) [cmdk-item]:hover {
+    background: var(--japandi-search-item-hover) !important;
+}
+
+/* ---------- Motion preference ---------- */
+@media (prefers-reduced-motion: reduce) {
+    :root {
+        transition: none;
+    }
+
+    .fs-item-card-module-image-container,
+    .fs-item-card-module-image-container img,
+    .fs-lyric-line-module-lyric-line {
+        transition: none !important;
+        animation: none !important;
+    }
+
+    .fs-item-card-module-container:hover .fs-item-card-module-image-container,
+    .fs-item-card-module-container:hover .fs-item-card-module-image-container img {
+        transform: none !important;
+    }
+}

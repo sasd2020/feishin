@@ -3,6 +3,7 @@ import { memo } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { languages } from '/@/i18n/i18n';
+import { WEB_LYRIC_SOURCES } from '/@/renderer/features/lyrics/api/web-lyrics-provider';
 import {
     SettingOption,
     SettingsSection,
@@ -56,7 +57,6 @@ export const LyricSettings = memo(() => {
             description: t('setting.preferLocalLyrics', {
                 context: 'description',
             }),
-            isHidden: !isElectron(),
             title: t('setting.preferLocalLyrics'),
         },
         {
@@ -70,7 +70,6 @@ export const LyricSettings = memo(() => {
             description: t('setting.lyricFetch', {
                 context: 'description',
             }),
-            isHidden: !isElectron(),
             title: t('setting.lyricFetch'),
         },
         {
@@ -78,8 +77,12 @@ export const LyricSettings = memo(() => {
                 <MultiSelect
                     aria-label="Lyric providers"
                     clearable
-                    data={Object.values(LyricSource)}
-                    defaultValue={settings.sources}
+                    data={isElectron() ? Object.values(LyricSource) : WEB_LYRIC_SOURCES}
+                    defaultValue={
+                        isElectron()
+                            ? settings.sources
+                            : settings.sources.filter((s) => WEB_LYRIC_SOURCES.includes(s))
+                    }
                     onChange={(e: string[]) => {
                         localSettings?.set('lyrics', e);
                         updateSetting({ sources: e.map((source) => source as LyricSource) });
@@ -90,7 +93,6 @@ export const LyricSettings = memo(() => {
             description: t('setting.lyricFetchProvider', {
                 context: 'description',
             }),
-            isHidden: !isElectron(),
             title: t('setting.lyricFetchProvider'),
         },
         {
@@ -134,7 +136,6 @@ export const LyricSettings = memo(() => {
             description: t('setting.neteaseTranslation', {
                 context: 'description',
             }),
-            isHidden: !isElectron(),
             title: t('setting.neteaseTranslation'),
         },
         {
@@ -152,7 +153,6 @@ export const LyricSettings = memo(() => {
             description: t('setting.lyricOffset', {
                 context: 'description',
             }),
-            isHidden: !isElectron(),
             title: t('setting.lyricOffset'),
         },
         {

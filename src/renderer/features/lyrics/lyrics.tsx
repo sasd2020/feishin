@@ -517,8 +517,8 @@ export const Lyrics = ({ fadeOutNoLyricsMessage = true, settingsKey = 'default' 
                     iconProps={{ size: 'lg' }}
                     onClick={handleOpenSettings}
                     pos="absolute"
-                    right={0}
-                    top={0}
+                    right={20}
+                    top={20}
                     variant="subtle"
                 />
                 {isLoadingLyrics ? (

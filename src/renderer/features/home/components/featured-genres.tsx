@@ -19,7 +19,29 @@ import { Group } from '/@/shared/components/group/group';
 import { TextTitle } from '/@/shared/components/text-title/text-title';
 import { Genre, GenreListSort, Played, SortOrder } from '/@/shared/types/domain-types';
 import { Play } from '/@/shared/types/types';
-import { stringToColor } from '/@/shared/utils/string-to-color';
+
+// Curated Japandi / Wabi-Sabi natural mineral pigment palette (和色: oak, moss, terracotta, faded indigo, cedar, stone)
+const WABI_SABI_GENRE_COLORS = [
+    '#b8956e',
+    '#879a76',
+    '#a66b56',
+    '#687c8c',
+    '#a99a84',
+    '#6f8474',
+    '#b28358',
+    '#8e6c74',
+    '#8d9682',
+    '#917660',
+];
+
+const getWabiSabiGenreColor = (name: string): string => {
+    let hash = 2166136261;
+    for (let i = 0; i < name.length; i++) {
+        hash ^= name.charCodeAt(i);
+        hash = Math.imul(hash, 16777619);
+    }
+    return WABI_SABI_GENRE_COLORS[Math.abs(hash) % WABI_SABI_GENRE_COLORS.length];
+};
 
 function getGenresToShow(breakpoints: {
     isLargerThanLg: boolean;
@@ -102,13 +124,12 @@ export const FeaturedGenres = () => {
         if (!visibleGenres) return [];
 
         return visibleGenres.map((genre: Genre) => {
-            const { color, isLight } = stringToColor(genre.name);
+            const color = getWabiSabiGenreColor(genre.name);
             const path = generatePath(AppRoute.LIBRARY_GENRES_DETAIL, { genreId: genre.id });
 
             return {
                 ...genre,
                 color,
-                isLight,
                 path,
             };
         });

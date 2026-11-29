@@ -49,7 +49,7 @@
     padding-right: var(--theme-spacing-xl);
     padding-left: var(--theme-spacing-xl);
     background: white;
-    border-radius: var(--theme-radius-xl);
+    border-radius: var(--japandi-radius-control, var(--theme-radius-md));
     transition: background-color 0.2s ease-in-out !important;
 
     .text {

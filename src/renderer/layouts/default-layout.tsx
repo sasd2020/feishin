@@ -4,6 +4,7 @@ import isElectron from 'is-electron';
 import styles from './default-layout.module.css';
 
 import { ContextMenuController } from '/@/renderer/features/context-menu/context-menu-controller';
+import { AmbientCoverGlow } from '/@/renderer/features/player/components/ambient-cover-glow';
 import { MainContent } from '/@/renderer/layouts/default-layout/main-content';
 import { PlayerBar } from '/@/renderer/layouts/default-layout/player-bar';
 import { WindowBar } from '/@/renderer/layouts/window-bar';
@@ -41,6 +42,7 @@ export const DefaultLayout = ({ shell }: DefaultLayoutProps) => {
                 <MainContent shell={shell} />
                 <PlayerBar />
             </div>
+            <AmbientCoverGlow />
             <ContextMenuController.Root />
         </>
     );

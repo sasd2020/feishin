@@ -2,8 +2,10 @@ import clsx from 'clsx';
 import { AnimatePresence, motion, Variants } from 'motion/react';
 import {
     CSSProperties,
+    lazy,
     memo,
     ReactNode,
+    Suspense,
     useEffect,
     useLayoutEffect,
     useRef,
@@ -13,6 +15,7 @@ import { useLocation } from 'react-router';
 
 import styles from './full-screen-player.module.css';
 
+import { DiffuseFluidCanvas } from '/@/renderer/components/diffuse-fluid/diffuse-fluid-canvas';
 import { useItemImageUrl } from '/@/renderer/components/item-image/item-image';
 import { FullScreenPlayerImage } from '/@/renderer/features/player/components/full-screen-player-image';
 import {
@@ -28,13 +31,21 @@ import { useFastAverageColor } from '/@/renderer/hooks';
 import {
     useFullScreenPlayerStore,
     useFullScreenPlayerStoreActions,
+    usePlaybackSettings,
     usePlayerData,
     usePlayerSong,
+    useSettingsStore,
 } from '/@/renderer/store';
 import { Group } from '/@/shared/components/group/group';
 import { LibraryItem } from '/@/shared/types/domain-types';
 
 const mainBackground = 'var(--theme-colors-background)';
+
+const JapandiHd2dParticles = lazy(() =>
+    import('/@/renderer/layouts/default-layout/japandi-hd2d-particles').then((module) => ({
+        default: module.JapandiHd2dParticles,
+    })),
+);
 
 const backgroundImageVariants: Variants = {
     closed: {
@@ -234,37 +245,74 @@ const BackgroundOverlay = memo(({ dynamicBackground, opacity }: BackgroundOverla
 
 BackgroundOverlay.displayName = 'BackgroundOverlay';
 
+// Outer Liquid Glass & Diffuse mist veil: animate ONLY opacity so browser backdrop-filter never snaps off on exit
 const containerVariants: Variants = {
     closed: {
+        opacity: 0,
+        pointerEvents: 'none',
         transition: {
-            duration: 0.5,
-            ease: 'easeOut',
+            delay: 0.06,
+            duration: 0.56,
+            ease: [0.22, 1, 0.36, 1],
         },
-        y: '100%',
     },
     open: (custom) => {
         const { background, dynamicBackground } = custom;
         return {
             backgroundColor: dynamicBackground ? background : mainBackground,
+            opacity: 1,
+            pointerEvents: 'auto',
             transition: {
-                delay: 0.1,
-                duration: 0.5,
-                ease: 'easeOut',
+                duration: 0.54,
+                ease: [0.22, 1, 0.36, 1],
             },
-            y: 0,
         };
+    },
+};
+
+// Inner cover & lyrics text: emerge out of mist on open, dissolve into airy haze first while glass lingers on close
+const contentMistVariants: Variants = {
+    closed: {
+        filter: 'blur(26px)',
+        opacity: 0,
+        scale: 1.032,
+        transition: {
+            duration: 0.38,
+            ease: [0.25, 0.1, 0.25, 1],
+        },
+    },
+    open: {
+        filter: 'blur(0px)',
+        opacity: 1,
+        scale: 1,
+        transition: {
+            delay: 0.04,
+            duration: 0.54,
+            ease: [0.22, 1, 0.36, 1],
+        },
+        transitionEnd: {
+            filter: 'none',
+            transform: 'none',
+        },
     },
 };
 
 interface PlayerContainerProps {
     children: ReactNode;
+    clipRightParticles: boolean;
     dynamicBackground: boolean | undefined;
     dynamicIsImage: boolean | undefined;
     opacity: number;
 }
 
 const PlayerContainer = memo(
-    ({ children, dynamicBackground, dynamicIsImage, opacity }: PlayerContainerProps) => {
+    ({
+        children,
+        clipRightParticles,
+        dynamicBackground,
+        dynamicIsImage,
+        opacity,
+    }: PlayerContainerProps) => {
         const currentSong = usePlayerSong();
         const isRadioActive = useIsRadioActive();
         const { currentStationArt: currentRadioStationArt } = useRadioPlayer();
@@ -278,6 +326,7 @@ const PlayerContainer = memo(
             id: imageId || undefined,
             imageUrl: currentImageUrl,
             itemType: LibraryItem.SONG,
+            serverId: currentSong?._serverId,
             type: 'itemCard',
         });
         const { background } = useFastAverageColor({
@@ -293,7 +342,6 @@ const PlayerContainer = memo(
                 custom={{ background, dynamicBackground }}
                 exit="closed"
                 initial="closed"
-                transition={{ duration: 2 }}
                 variants={containerVariants}
             >
                 <BackgroundImage
@@ -301,6 +349,10 @@ const PlayerContainer = memo(
                     dynamicIsImage={dynamicIsImage}
                 />
                 <BackgroundOverlay dynamicBackground={dynamicBackground} opacity={opacity} />
+                <DiffuseFluidCanvas imageUrl={imageUrl} variant="glass" />
+                <Suspense fallback={null}>
+                    <JapandiHd2dParticles clipRightHalf={clipRightParticles} plane="fullscreen" />
+                </Suspense>
                 {children}
             </motion.div>
         );
@@ -310,14 +362,19 @@ const PlayerContainer = memo(
 PlayerContainer.displayName = 'PlayerContainer';
 
 export const FullScreenPlayer = () => {
-    const { activeTab, dynamicBackground, dynamicImageBlur, dynamicIsImage, opacity } =
+    const { activeTab, dynamicBackground, dynamicImageBlur, dynamicIsImage, opacity, showEqCurve } =
         useFullScreenPlayerStore();
     const { setStore } = useFullScreenPlayerStoreActions();
+    const { webAudio } = usePlaybackSettings();
+    const visualizerType = useSettingsStore((store) => store.visualizer.type);
+    const isEqBackdropOpen =
+        webAudio && visualizerType !== 'butterchurn' && (showEqCurve || activeTab === 'visualizer');
     const hasActiveModule =
         activeTab === 'queue' ||
         activeTab === 'related' ||
         activeTab === 'lyrics' ||
-        activeTab === 'visualizer';
+        isEqBackdropOpen ||
+        (activeTab === 'visualizer' && webAudio);
 
     const isRadioActive = useIsRadioActive();
     const { isPlaying: isRadioPlaying } = useRadioPlayer();
@@ -338,6 +395,7 @@ export const FullScreenPlayer = () => {
 
     return (
         <PlayerContainer
+            clipRightParticles={hasActiveModule}
             dynamicBackground={effectiveDynamicBackground}
             dynamicIsImage={dynamicIsImage}
             opacity={opacity}
@@ -360,16 +418,17 @@ export const FullScreenPlayer = () => {
                 dynamicImageBlur={dynamicImageBlur}
             />
             <div className={styles.responsiveContainer}>
-                <div
+                <motion.div
                     className={clsx(styles.imageColumn, {
                         [styles.imageColumnFull]: !hasActiveModule,
                     })}
+                    variants={contentMistVariants}
                 >
                     <FullScreenPlayerImage />
-                </div>
+                </motion.div>
                 <FullScreenPlayerQueue />
+                <FullScreenPlayerControls />
             </div>
-            <FullScreenPlayerControls />
         </PlayerContainer>
     );
 };
