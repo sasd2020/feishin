@@ -7,9 +7,11 @@ import {
     Palette5,
 } from '/@/renderer/components/diffuse-fluid/diffuse-fluid-canvas';
 import {
-    getFrontParticlesCanvas,
+    FRONT_MOTE_MAX,
+    getFrontMotes,
     getFullscreenParticlesCanvas,
 } from '/@/renderer/layouts/default-layout/japandi-hd2d-particles';
+import { createFramePacer } from '/@/renderer/lib/frame-pacer';
 
 interface GlassBandsProps {
     className?: string;
@@ -40,20 +42,18 @@ void main() {
 //   onto the vertical glass flutes below it.
 const FRAG_SRC = `
 precision mediump float;
-#define PART_GAIN 5.0
+#define PART_GAIN 0.225
+#define FRONT_GLINT_GAIN 0.55
+#define PART_COVER_GAIN 20.0
 #define PART_ALPHA_GAIN 1.0
 #define FG_GLOW_GAIN 1.6
-#define FRONT_HALO_GAIN 7.0
-#define FRONT_STREAK_GAIN 5.0
 
 varying vec2 vUv;
 
 uniform sampler2D uEqTex;
 uniform sampler2D uDiffuseTex;
 uniform sampler2D uParticlesTex;
-uniform sampler2D uFrontTex;
-uniform vec4 uFrontRect;  // panel rect inside the front particle canvas (left, top, width, height)
-uniform float uHasFront;
+uniform vec3 uFrontLights[5]; // motes in front of the glass: panel uv x, y and brightness
 uniform vec4 uDiffuseRect; // (left, top, width, height) in fullscreen backdrop normalized coords
 uniform vec2 uResolution;
 uniform float uRibCount;
@@ -85,17 +85,13 @@ float vnoise(vec2 p) {
     return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
 }
 
-// 9-tap heavy frosted glass diffusion kernel
-vec4 sampleFrosted9(sampler2D tex, vec2 uv, vec2 stepUv) {
-    vec4 s = texture2D(tex, clamp(uv, 0.002, 0.998)) * 0.22;
-    s += texture2D(tex, clamp(uv + vec2(stepUv.x, 0.0), 0.002, 0.998)) * 0.12;
-    s += texture2D(tex, clamp(uv - vec2(stepUv.x, 0.0), 0.002, 0.998)) * 0.12;
-    s += texture2D(tex, clamp(uv + vec2(0.0, stepUv.y), 0.002, 0.998)) * 0.12;
-    s += texture2D(tex, clamp(uv - vec2(0.0, stepUv.y), 0.002, 0.998)) * 0.12;
-    s += texture2D(tex, clamp(uv + stepUv * 0.82, 0.002, 0.998)) * 0.075;
-    s += texture2D(tex, clamp(uv - stepUv * 0.82, 0.002, 0.998)) * 0.075;
-    s += texture2D(tex, clamp(uv + vec2(stepUv.x, -stepUv.y) * 0.82, 0.002, 0.998)) * 0.075;
-    s += texture2D(tex, clamp(uv + vec2(-stepUv.x, stepUv.y) * 0.82, 0.002, 0.998)) * 0.075;
+// Compact cross-kernel keeps frosting soft while leaving more budget for full-resolution flutes
+vec4 sampleFrosted5(sampler2D tex, vec2 uv, vec2 stepUv) {
+    vec4 s = texture2D(tex, clamp(uv, 0.002, 0.998)) * 0.36;
+    s += texture2D(tex, clamp(uv + vec2(stepUv.x, 0.0), 0.002, 0.998)) * 0.16;
+    s += texture2D(tex, clamp(uv - vec2(stepUv.x, 0.0), 0.002, 0.998)) * 0.16;
+    s += texture2D(tex, clamp(uv + vec2(0.0, stepUv.y), 0.002, 0.998)) * 0.16;
+    s += texture2D(tex, clamp(uv - vec2(0.0, stepUv.y), 0.002, 0.998)) * 0.16;
     return s;
 }
 
@@ -133,7 +129,7 @@ void main() {
         vec2 diffUv = uDiffuseRect.xy + diffLocalUv * uDiffuseRect.zw;
 
         vec2 diffBlur = vec2(0.016 * edgeThick, 0.015 * edgeThick) * uDiffuseRect.zw;
-        vec4 dCenter = sampleFrosted9(uDiffuseTex, diffUv, diffBlur);
+        vec4 dCenter = sampleFrosted5(uDiffuseTex, diffUv, diffBlur);
         float dA = clamp(dCenter.a, 0.0, 1.0);
         diffCol = dA > 0.02 ? dCenter.rgb / max(dA, 0.35) : vec3(0.0);
         diffVis = clamp(dA * (uIsLight > 0.5 ? 0.42 : 0.48), 0.0, 0.34);
@@ -148,12 +144,12 @@ void main() {
         vec2 eqUv = vec2(vUv.x + eqRefractX, vUv.y + (cylDepth - 0.5) * 0.005) + frostScatter * 1.25;
 
         vec2 eqBlur = vec2(5.4 * edgeThick, 4.8 * edgeThick) / max(uResolution, vec2(1.0));
-        vec4 eCenter = sampleFrosted9(uEqTex, eqUv, eqBlur);
-        vec4 eRed = sampleFrosted9(uEqTex, eqUv + vec2(eqDispX, 0.0), eqBlur);
-        vec4 eBlue = sampleFrosted9(uEqTex, eqUv - vec2(eqDispX, 0.0), eqBlur);
+        vec4 eCenter = sampleFrosted5(uEqTex, eqUv, eqBlur);
+        vec4 eRed = sampleFrosted5(uEqTex, eqUv + vec2(eqDispX, 0.0), eqBlur);
+        vec4 eBlue = sampleFrosted5(uEqTex, eqUv - vec2(eqDispX, 0.0), eqBlur);
 
         vec2 haloStep = vec2(15.0, 13.0) / max(uResolution, vec2(1.0));
-        vec4 eHalo = sampleFrosted9(uEqTex, eqUv, haloStep);
+        vec4 eHalo = sampleFrosted5(uEqTex, eqUv, haloStep);
 
         eqRgb = (vec3(eRed.r, eCenter.g, eBlue.b) * 0.88 + eHalo.rgb * 0.36) * uEqOpacity;
         eqAlpha = clamp((eCenter.a * 0.92 + eHalo.a * 0.34) * uEqOpacity, 0.0, 0.92);
@@ -175,7 +171,6 @@ void main() {
         // Cylindrical lens bends behind-glass light horizontally across the flute
         float partRefractX = nx * ribWidthUv * 0.9;
         float partRefractY = (cylDepth - 0.5) * 0.015;
-        float partDispX = nx * ribWidthUv * 0.22 * uDiffuseRect.z;
         vec2 partLocalUv = vec2(vUv.x + partRefractX, vUv.y + partRefractY) + frostScatter * 0.6;
         vec2 partUv = uDiffuseRect.xy + partLocalUv * uDiffuseRect.zw;
 
@@ -185,28 +180,25 @@ void main() {
         float streakLen = 0.045 * uDiffuseRect.w * (1.0 + abs(nx) * 0.6);
         vec4 pStreak = vec4(0.0);
         float streakW = 0.0;
-        for (int i = -8; i <= 8; i++) {
-            float fi = float(i) / 8.0;
+        for (int i = -4; i <= 4; i++) {
+            float fi = float(i) / 4.0;
             float w = exp(-fi * fi * 2.4);
             pStreak += texture2D(uParticlesTex, clamp(partUv + vec2(0.0, fi * streakLen), 0.002, 0.998)) * w;
             streakW += w;
         }
         pStreak /= streakW;
-        // Faint chromatic fringe across the flute
-        float pR = texture2D(uParticlesTex, clamp(partUv + vec2(partDispX, 0.0), 0.002, 0.998)).r;
-        float pB = texture2D(uParticlesTex, clamp(partUv - vec2(partDispX, 0.0), 0.002, 0.998)).b;
-        // Texture is premultiplied on upload: rgb is light energy, a is coverage
-        vec3 pLight = vec3(mix(pStreak.r, pR, 0.1), pStreak.g, mix(pStreak.b, pB, 0.1));
-        // Ignore near-empty texels so faint residue can never light up
+        // Texture is premultiplied on upload. Brightness saturates with coverage so small, blurred motes
+        // still read clearly, while near-empty texels (below ~0.4%) never light up.
         float live = smoothstep(0.004, 0.012, pStreak.a);
         vec3 straight = pStreak.rgb / max(pStreak.a, 0.001);
+        float cover = clamp(pStreak.a * PART_COVER_GAIN, 0.0, 1.0);
 
         float fluteCatch = 0.55 + leftLip * 0.95 + bodySheen * 0.45 + seamGlint * 0.65;
         // Only the bright motes emit light; leaves (dim, Lambert-shaded) just block it and read as dark shapes
         float emitW = smoothstep(0.6, 0.8, dot(straight, vec3(0.299, 0.587, 0.114)));
         // Fade toward each flute's edge so light slides out of a flute gradually instead of cutting off
         float ribEdgeFade = 1.0 - smoothstep(0.55, 1.0, abs(x));
-        partCol = pLight * PART_GAIN * fluteCatch * emitW * ribEdgeFade * live;
+        partCol = straight * cover * PART_GAIN * fluteCatch * emitW * ribEdgeFade * live;
         partAlpha = clamp(pStreak.a * PART_ALPHA_GAIN, 0.0, 0.6) * (1.0 - emitW) * ribEdgeFade * live;
         partGlow = clamp(dot(partCol, vec3(0.35, 0.50, 0.15)) * 1.5, 0.0, 1.0);
     }
@@ -251,7 +243,10 @@ void main() {
 
     // Anisotropic cylindrical reflection cast by foreground info onto the glass flutes below
     float fgSpecCatch = (leftLip * 0.65 + bodySheen * 0.45 + seamGlint * 0.42) * roughMod;
-    float fgOpticalGlow = (fgReflectCore * 0.095 + fgReflectStreak * fgSpecCatch * 0.165)
+    // The band of light on the active line passes through each flute: bright on the ridges, dim in the
+    // grooves, so it breaks into stripes along the glass instead of lying on top as a flat beam
+    float fluteLight = clamp(0.2 + leftLip * 1.1 + bodySheen * 0.45 + seamGlint * 0.5 - rightGroove * 0.6, 0.0, 1.3);
+    float fgOpticalGlow = (fgReflectCore * 0.11 * fluteLight + fgReflectStreak * fgSpecCatch * 0.21)
         * (uIsLight > 0.5 ? 1.15 : 1.0);
     float ptrOpticalGlow = ptrReflect * (leftLip * 0.065 + bodySheen * 0.032) * roughMod;
 
@@ -276,33 +271,20 @@ void main() {
 
     // Calibrated calm Japandi luminance
     col *= (uIsLight > 0.5 ? 0.94 : 0.84);
-    // Light from in front of the glass (bright lyric line, front motes) scatters on the frosted surface:
-    // a soft halo right behind the source plus a streak along each flute. Emitted as light, so the
-    // glass's own transparency doesn't dim it.
+    // Light that reaches the glass (bright lyric line in front, motes behind) is emitted as light,
+    // so the glass's own transparency doesn't dim it.
     vec3 emissive = reflectCol * fgOpticalGlow * FG_GLOW_GAIN + partCol;
-    if (uHasFront > 0.5) {
-        vec2 fUv = uFrontRect.xy + vUv * uFrontRect.zw;
-        // Premultiplied on upload: rgb is light energy. Front leaves don't glow on the glass; only motes do.
-        vec4 haloTex = texture2D(uFrontTex, clamp(fUv, 0.002, 0.998));
-        vec3 haloStraight = haloTex.rgb / max(haloTex.a, 0.001);
-        float frontEmit = smoothstep(0.6, 0.8, dot(haloStraight, vec3(0.299, 0.587, 0.114)))
-            * smoothstep(0.004, 0.012, haloTex.a);
-        vec3 halo = haloTex.rgb * frontEmit;
-        vec3 fStreak = vec3(0.0);
-        float fW = 0.0;
-        for (int i = -6; i <= 6; i++) {
-            float fi = float(i) / 6.0;
-            float w = exp(-fi * fi * 2.0);
-            vec2 o = vec2(nx * ribWidthUv * 0.35 * uFrontRect.z, fi * 0.06 * uFrontRect.w);
-            vec4 st = texture2D(uFrontTex, clamp(fUv + o, 0.002, 0.998));
-            float stEmit = smoothstep(0.6, 0.8, dot(st.rgb / max(st.a, 0.001), vec3(0.299, 0.587, 0.114)))
-                * smoothstep(0.004, 0.012, st.a);
-            fStreak += st.rgb * stEmit * w;
-            fW += w;
-        }
-        fStreak /= fW;
-        emissive += halo * FRONT_HALO_GAIN * roughMod + fStreak * fgSpecCatch * FRONT_STREAK_GAIN;
+    // Motes in front of the glass reflect off the flute ridges: each nearby flute catches the light as a
+    // thin vertical highlight line, strongest in the flutes closest to the mote. No halo.
+    float ridgeLine = exp(-pow((u - 0.2) / 0.06, 2.0)) + 0.35 * exp(-pow((u - 0.6) / 0.09, 2.0));
+    vec3 glint = vec3(0.0);
+    for (int i = 0; i < 5; i++) {
+        vec3 L = uFrontLights[i];
+        vec2 d = (vUv - L.xy) * uResolution / uResolution.y;
+        glint += exp(-d.x * d.x / 0.0036 - d.y * d.y / 0.016) * L.z;
     }
+    emissive += vec3(1.0, 0.9, 0.76) * glint * ridgeLine * roughMod * FRONT_GLINT_GAIN;
+
     emissive *= uIsLight > 0.5 ? 0.45 : 1.0;
     col = clamp(col, 0.0, 1.0);
 
@@ -454,6 +436,13 @@ export const GlassBands = ({
     const isPlayingRef = useRef(isPlaying);
     isPlayingRef.current = isPlaying;
 
+    // The glass only reads the spectrum while playing, so let the analyzer idle when paused
+    useEffect(() => {
+        if (motion && typeof motion.toggleAnalyzer === 'function') {
+            motion.toggleAnalyzer(isPlaying);
+        }
+    }, [motion, isPlaying]);
+
     const showEqRef = useRef(showEq);
     showEqRef.current = showEq;
 
@@ -552,14 +541,12 @@ export const GlassBands = ({
         const eqTex = createSeedTex(gl.TEXTURE0);
         const diffuseTex = createSeedTex(gl.TEXTURE1);
         const particlesTex = createSeedTex(gl.TEXTURE2);
-        const frontTex = createSeedTex(gl.TEXTURE3);
 
         const uEqTex = gl.getUniformLocation(program, 'uEqTex');
         const uDiffuseTex = gl.getUniformLocation(program, 'uDiffuseTex');
         const uParticlesTex = gl.getUniformLocation(program, 'uParticlesTex');
-        const uFrontTex = gl.getUniformLocation(program, 'uFrontTex');
-        const uFrontRect = gl.getUniformLocation(program, 'uFrontRect');
-        const uHasFront = gl.getUniformLocation(program, 'uHasFront');
+        const uFrontLights = gl.getUniformLocation(program, 'uFrontLights');
+        const frontLights = new Float32Array(FRONT_MOTE_MAX * 3);
         const uDiffuseRect = gl.getUniformLocation(program, 'uDiffuseRect');
         const uResolution = gl.getUniformLocation(program, 'uResolution');
         const uRibCount = gl.getUniformLocation(program, 'uRibCount');
@@ -576,15 +563,10 @@ export const GlassBands = ({
         gl.uniform1i(uEqTex, 0);
         gl.uniform1i(uDiffuseTex, 1);
         gl.uniform1i(uParticlesTex, 2);
-        gl.uniform1i(uFrontTex, 3);
 
         // Offscreen 2D canvas holding a downscaled, pre-blurred copy of the particles behind the glass
         const particlesSmall = document.createElement('canvas');
         const particlesSmallCtx = particlesSmall.getContext('2d');
-        // Same for the front motes, blurred wider: their light lands on the glass surface as a halo
-        const frontSmall = document.createElement('canvas');
-        const frontSmallCtx = frontSmall.getContext('2d');
-        let frontRect: [number, number, number, number] = [0, 0, 1, 1];
 
         // Downscale + blur a particle canvas into a small one. Cleared every frame: fading the previous
         // frame instead leaves 8-bit residue that never reaches zero and shows up as light trails.
@@ -711,7 +693,8 @@ export const GlassBands = ({
         const syncSize = () => {
             const cssW = Math.max(1, canvas.clientWidth);
             const cssH = Math.max(1, canvas.clientHeight);
-            const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+            // Compact shader kernels offset most of the fill cost of the sharper 1.4x glass surface
+            const dpr = Math.min(window.devicePixelRatio || 1, 1.4);
             const w = Math.max(1, Math.round(cssW * dpr));
             const h = Math.max(1, Math.round(cssH * dpr));
             if (canvas.width !== w || canvas.height !== h) {
@@ -719,8 +702,8 @@ export const GlassBands = ({
                 canvas.height = h;
                 gl.viewport(0, 0, w, h);
             }
-            // -30% fewer flutes (~29px wide architectural cylinders, 14..34 ribs)
-            ribCount = Math.max(14, Math.min(34, Math.round(cssW / 29)));
+            // Slightly finer architectural flutes retain definition on wide panels
+            ribCount = Math.max(16, Math.min(40, Math.round(cssW / 25)));
             syncDiffuseRect(getFullscreenDiffuseCanvas());
         };
         syncSize();
@@ -766,6 +749,8 @@ export const GlassBands = ({
         let alive = true;
         let rafId = 0;
         let lastTime = 0;
+        // 60fps cap so high-refresh displays don't double the glass shader's cost
+        const pace = createFramePacer(60, 60);
 
         const stopLoop = () => {
             if (rafId) {
@@ -778,6 +763,10 @@ export const GlassBands = ({
         const render = (now: number) => {
             rafId = 0;
             if (!alive || document.hidden) return;
+            if (!pace(now)) {
+                rafId = requestAnimationFrame(render);
+                return;
+            }
 
             const dt = lastTime ? Math.min((now - lastTime) / 1000, 0.05) : 0.016;
             lastTime = now;
@@ -945,49 +934,32 @@ export const GlassBands = ({
                 gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, diffuseCanvas);
             }
             if (hasParticles && particlesCanvas && particlesSmallCtx) {
-                // Pre-blur at quarter size so the shader's flute streak blends smoothly (and uploads 16x less)
-                const sw = Math.max(1, Math.round(particlesCanvas.width / 4));
-                const sh = Math.max(1, Math.round(particlesCanvas.height / 4));
+                // Pre-blur at half size so the shader's flute streak blends smoothly (and uploads 4x less)
+                const sw = Math.max(1, Math.round(particlesCanvas.width / 2));
+                const sh = Math.max(1, Math.round(particlesCanvas.height / 2));
                 if (particlesSmall.width !== sw || particlesSmall.height !== sh) {
                     particlesSmall.width = sw;
                     particlesSmall.height = sh;
                 }
-                blitSmoothed(particlesSmallCtx, particlesCanvas, 3);
+                blitSmoothed(particlesSmallCtx, particlesCanvas, 2);
                 gl.activeTexture(gl.TEXTURE2);
                 gl.bindTexture(gl.TEXTURE_2D, particlesTex);
                 gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
                 gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, particlesSmall);
                 gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
             }
-            const frontCanvas = getFrontParticlesCanvas();
-            const hasFront = Boolean(
-                frontCanvas && frontCanvas.width > 0 && frontCanvas.height > 0 && frontSmallCtx,
-            );
-            if (hasFront && frontCanvas && frontSmallCtx) {
-                if (frameCount % 20 === 0) {
-                    const myRect = canvas.getBoundingClientRect();
-                    const fRect = frontCanvas.getBoundingClientRect();
-                    if (fRect.width >= 1 && fRect.height >= 1) {
-                        frontRect = [
-                            (myRect.left - fRect.left) / fRect.width,
-                            (myRect.top - fRect.top) / fRect.height,
-                            myRect.width / fRect.width,
-                            myRect.height / fRect.height,
-                        ];
+            // Front motes in panel uv for the flute-ridge reflections
+            frontLights.fill(0);
+            const motes = getFrontMotes();
+            if (motes) {
+                const panel = canvas.getBoundingClientRect();
+                if (panel.width >= 1 && panel.height >= 1) {
+                    for (let i = 0; i < motes.count; i++) {
+                        frontLights[i * 3] = (motes.data[i * 3] - panel.left) / panel.width;
+                        frontLights[i * 3 + 1] = (motes.data[i * 3 + 1] - panel.top) / panel.height;
+                        frontLights[i * 3 + 2] = motes.data[i * 3 + 2];
                     }
                 }
-                const fw = Math.max(1, Math.round(frontCanvas.width / 4));
-                const fh = Math.max(1, Math.round(frontCanvas.height / 4));
-                if (frontSmall.width !== fw || frontSmall.height !== fh) {
-                    frontSmall.width = fw;
-                    frontSmall.height = fh;
-                }
-                blitSmoothed(frontSmallCtx, frontCanvas, 6);
-                gl.activeTexture(gl.TEXTURE3);
-                gl.bindTexture(gl.TEXTURE_2D, frontTex);
-                gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
-                gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, frontSmall);
-                gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
             }
             frameCount++;
 
@@ -1001,8 +973,7 @@ export const GlassBands = ({
             gl.uniform1f(uEqOpacity, eqPresence);
             gl.uniform1f(uHasDiffuse, hasDiffuse ? 1.0 : 0.0);
             gl.uniform1f(uHasParticles, hasParticles ? 1.0 : 0.0);
-            gl.uniform1f(uHasFront, hasFront ? 1.0 : 0.0);
-            gl.uniform4f(uFrontRect, frontRect[0], frontRect[1], frontRect[2], frontRect[3]);
+            gl.uniform3fv(uFrontLights, frontLights);
             gl.uniform1f(uIsLight, isLight ? 1.0 : 0.0);
             gl.uniform4f(uReflect, refX, refY, refSpan, refStrength);
             gl.uniform3f(uPointer, ptrX, ptrY, ptrStrength);
@@ -1052,7 +1023,6 @@ export const GlassBands = ({
             gl.deleteTexture(eqTex);
             gl.deleteTexture(diffuseTex);
             gl.deleteTexture(particlesTex);
-            gl.deleteTexture(frontTex);
             gl.deleteBuffer(quadBuf);
             gl.deleteProgram(program);
             gl.deleteShader(vs);

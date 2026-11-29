@@ -3,6 +3,7 @@ import { memo, useEffect, useRef } from 'react';
 
 import styles from './diffuse-fluid-canvas.module.css';
 
+import { createFramePacer } from '/@/renderer/lib/frame-pacer';
 import { useFullScreenPlayerStore } from '/@/renderer/store';
 
 export type Palette5 = [RGB, RGB, RGB, RGB, RGB];
@@ -44,6 +45,11 @@ const playerField = {
     palette: DEFAULT_DARK_PALETTE.map((c) => [...c]) as Palette5,
     time: 9.0,
 };
+
+// The fluid drifts slowly, so 30fps looks the same as 60. Player canvases share one pacer so they
+// render on the same frames and stay seamless.
+const DIFFUSE_FPS = 30;
+const playerPacer = createFramePacer(DIFFUSE_FPS);
 
 const rgbToHsl = (r: number, g: number, b: number): [number, number, number] => {
     const max = Math.max(r, g, b);
@@ -567,6 +573,7 @@ export const DiffuseFluidCanvas = memo(
 
             // Soft fluid gradients need only a lightweight internal buffer (GPU bilinear upscales silk-smoothly)
             const isPlayer = variant !== 'banner';
+            const pace = isPlayer ? playerPacer : createFramePacer(DIFFUSE_FPS);
             let aspect = isPlayer ? 1.6 : 3.2;
             const view = [0, 0, 1, 1];
             // Player canvases map their own box into a window-sized field
@@ -638,15 +645,21 @@ export const DiffuseFluidCanvas = memo(
                     lastTime = 0;
                     return;
                 }
+                if (!pace(now)) {
+                    rafId = requestAnimationFrame(render);
+                    return;
+                }
 
                 if (pendingResize) {
                     pendingResize = false;
                     syncSize();
                 }
 
-                const dt = lastTime ? Math.min((now - lastTime) / 1000, 0.06) : 0.016;
+                // Shared player field advances once per frame on its own clock, no matter how many
+                // canvases draw it
+                const clockLast = isPlayer ? playerField.lastFrame : lastTime;
+                const dt = clockLast > 0 ? Math.min((now - clockLast) / 1000, 0.06) : 0.016;
                 lastTime = now;
-                // Shared player field advances once per frame no matter how many canvases draw it
                 const advance = !isPlayer || playerField.lastFrame !== now;
                 if (isPlayer) playerField.lastFrame = now;
                 if (advance) {

@@ -4,6 +4,7 @@ import * as THREE from 'three';
 
 import styles from './japandi-hd2d-particles.module.css';
 
+import { createFramePacer } from '/@/renderer/lib/frame-pacer';
 import { useFullScreenPlayerStore } from '/@/renderer/store';
 
 interface JapandiHd2dParticlesProps {
@@ -124,10 +125,19 @@ let fullscreenParticlesCanvas: HTMLCanvasElement | null = null;
 export const getFullscreenParticlesCanvas = (): HTMLCanvasElement | null =>
     fullscreenParticlesCanvas;
 
-// Front motes float in front of the full-screen glass panel and light its frosted surface
-let frontParticlesCanvas: HTMLCanvasElement | null = null;
+// Screen positions of the front motes (clientX, clientY, brightness) so the full-screen fluted glass
+// can reflect them. Computed on the CPU with the same math as the vertex shader, no canvas readback.
+export const FRONT_MOTE_MAX = 5;
+const frontMotes = new Float32Array(FRONT_MOTE_MAX * 3);
+let frontMoteCount = 0;
+let frontMotesAt = 0;
 
-export const getFrontParticlesCanvas = (): HTMLCanvasElement | null => frontParticlesCanvas;
+export const getFrontMotes = (): null | { count: number; data: Float32Array } =>
+    frontMoteCount > 0 && performance.now() - frontMotesAt < 250
+        ? { count: frontMoteCount, data: frontMotes }
+        : null;
+
+const glslMod = (a: number, m: number) => a - m * Math.floor(a / m);
 
 const readJapandiMode = (): JapandiMode => {
     const theme = document.documentElement.getAttribute('data-theme');
@@ -246,7 +256,7 @@ export const JapandiHd2dParticles = memo(({ clipRightHalf, plane }: JapandiHd2dP
                 depth: true,
                 powerPreference: 'high-performance',
                 premultipliedAlpha: true,
-                preserveDrawingBuffer: isFullscreenLayer || isFront,
+                preserveDrawingBuffer: isFullscreenLayer,
                 stencil: false,
             });
         } catch {
@@ -255,9 +265,6 @@ export const JapandiHd2dParticles = memo(({ clipRightHalf, plane }: JapandiHd2dP
 
         if (isFullscreenLayer) {
             fullscreenParticlesCanvas = canvas;
-        }
-        if (isFront) {
-            frontParticlesCanvas = canvas;
         }
 
         const maxPixelRatio = isFullscreenLayer ? 1.0 : isFront ? 1.25 : 1.5;
@@ -447,6 +454,7 @@ export const JapandiHd2dParticles = memo(({ clipRightHalf, plane }: JapandiHd2dP
 
         const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
         const dummy = new THREE.Object3D();
+        const moteProj = new THREE.Vector3();
 
         let alive = true;
         let rafId = 0;
@@ -461,6 +469,8 @@ export const JapandiHd2dParticles = memo(({ clipRightHalf, plane }: JapandiHd2dP
 
         const shouldRun = () =>
             alive && !document.hidden && !isVisualizerOpen && !(isMainBack && isFullScreen);
+        // 60fps cap (high-refresh displays), 30fps while the user is scrolling or interacting
+        const pace = createFramePacer(60, 30);
 
         const stopLoop = () => {
             if (rafId) {
@@ -474,6 +484,10 @@ export const JapandiHd2dParticles = memo(({ clipRightHalf, plane }: JapandiHd2dP
             rafId = 0;
             if (!shouldRun()) {
                 lastTime = 0;
+                return;
+            }
+            if (!pace(now)) {
+                rafId = requestAnimationFrame(render);
                 return;
             }
 
@@ -549,6 +563,41 @@ export const JapandiHd2dParticles = memo(({ clipRightHalf, plane }: JapandiHd2dP
 
             renderer.render(scene, camera);
 
+            if (isFront) {
+                const rect = canvas.getBoundingClientRect();
+                const speedScale = particleUniforms.uSpeedScale.value;
+                const twinkleDepth = particleUniforms.uTwinkle.value;
+                const count = Math.min(moteCount, FRONT_MOTE_MAX);
+                for (let i = 0; i < count; i++) {
+                    const phase = seeds[i * 4];
+                    const speed = seeds[i * 4 + 1] * speedScale;
+                    const twinkleFreq = seeds[i * 4 + 2];
+                    const y =
+                        glslMod(positions[i * 3 + 1] + simTime * speed + boundsY, boundsY * 2) -
+                        boundsY;
+                    const sway =
+                        Math.sin(simTime * (0.38 + speed * 0.45) + phase) * 0.36 +
+                        Math.cos(simTime * 0.24 + phase * 1.7 + y * 0.5) * 0.22;
+                    const x = glslMod(positions[i * 3] + sway + boundsX, boundsX * 2) - boundsX;
+                    const z = positions[i * 3 + 2] + Math.sin(simTime * 0.31 + phase * 2.3) * 0.28;
+                    moteProj.set(x, y, z).project(camera);
+                    const twinkle =
+                        1 - twinkleDepth + twinkleDepth * Math.sin(simTime * twinkleFreq + phase);
+                    const fadeY =
+                        THREE.MathUtils.smoothstep(y, -boundsY, -boundsY + 0.75) *
+                        (1 - THREE.MathUtils.smoothstep(y, boundsY - 0.75, boundsY));
+                    const fadeX =
+                        THREE.MathUtils.smoothstep(x, -boundsX, -boundsX + 0.7) *
+                        (1 - THREE.MathUtils.smoothstep(x, boundsX - 0.7, boundsX));
+                    frontMotes[i * 3] = rect.left + (moteProj.x * 0.5 + 0.5) * rect.width;
+                    frontMotes[i * 3 + 1] = rect.top + (0.5 - moteProj.y * 0.5) * rect.height;
+                    frontMotes[i * 3 + 2] =
+                        Math.max(0, twinkle) * fadeX * fadeY * particleUniforms.uIntensity.value;
+                }
+                frontMoteCount = count;
+                frontMotesAt = performance.now();
+            }
+
             if (!reduceMotion && shouldRun()) {
                 rafId = requestAnimationFrame(render);
             }
@@ -586,8 +635,8 @@ export const JapandiHd2dParticles = memo(({ clipRightHalf, plane }: JapandiHd2dP
             if (isFullscreenLayer && fullscreenParticlesCanvas === canvas) {
                 fullscreenParticlesCanvas = null;
             }
-            if (frontParticlesCanvas === canvas) {
-                frontParticlesCanvas = null;
+            if (isFront) {
+                frontMoteCount = 0;
             }
             stopLoop();
             document.removeEventListener('visibilitychange', onVisibilityChange);
