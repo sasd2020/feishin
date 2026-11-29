@@ -6,6 +6,7 @@ import japandiKoiKohakuImg from '/@/renderer/assets/japandi-koi-kohaku.webp';
 import japandiKoiSumiImg from '/@/renderer/assets/japandi-koi-sumi.webp';
 import japandiPavilionImg from '/@/renderer/assets/japandi-pavilion.webp';
 import japandiPondMaskImg from '/@/renderer/assets/japandi-pond-mask.webp';
+import { createFramePacer } from '/@/renderer/lib/frame-pacer';
 import { useFullScreenPlayerStore } from '/@/renderer/store';
 
 type JapandiMode = 'dark' | 'light' | null;
@@ -619,7 +620,8 @@ export const JapandiPondBackdrop = () => {
                 gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
 
                 let lastFrameTime = 0;
-                let lastRenderedAt = 0;
+                const pondPace = createFramePacer(60, 30);
+                const pondCovered = createFramePacer(30);
                 let simTime = 4.0;
                 let nextDropAt = 6.8;
                 let hasDrawnFirstFrame = false;
@@ -683,12 +685,12 @@ export const JapandiPondBackdrop = () => {
                         return;
                     }
 
-                    // Throttle to ~30fps behind the Liquid Glass FullScreenPlayer blur
-                    if (isFullScreen && lastRenderedAt > 0 && now - lastRenderedAt < 33) {
+                    // 30fps behind the full-screen player's blur, otherwise a 60fps cap that drops to
+                    // 30 while the user is scrolling or interacting
+                    if (!(isFullScreen ? pondCovered : pondPace)(now)) {
                         rafId = requestAnimationFrame(render);
                         return;
                     }
-                    lastRenderedAt = now;
 
                     if (pendingResize) {
                         pendingResize = false;
@@ -769,7 +771,6 @@ export const JapandiPondBackdrop = () => {
                 const ensureRunning = () => {
                     if (!alive || document.hidden || isVisualizerOpen || rafId) return;
                     lastFrameTime = 0;
-                    lastRenderedAt = 0;
                     rafId = requestAnimationFrame(render);
                 };
 

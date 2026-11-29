@@ -123,18 +123,29 @@ function cacheSet(key: string, url: string): void {
     urlCache.set(key, url);
 }
 
-// Blits RGBA pixels into a throwaway (off-DOM) canvas and returns a PNG data URL.
+// One reused, CPU-backed (willReadFrequently) canvas: a fresh GPU-backed canvas per placeholder
+// forced a GPU readback on every toDataURL, which stalled the main thread while scrolling.
+let scratchCtx: CanvasRenderingContext2D | null | undefined;
+
+// Blits RGBA pixels into an off-DOM canvas and returns a PNG data URL.
 // Returns null if a 2d context is unavailable (should not happen in a browser).
 function rgbaToCanvasDataUrl(
     width: number,
     height: number,
     rgba: ArrayLike<number>,
 ): null | string {
-    const canvas = document.createElement('canvas');
-    canvas.width = width;
-    canvas.height = height;
-    const ctx = canvas.getContext('2d');
+    if (scratchCtx === undefined) {
+        scratchCtx = document
+            .createElement('canvas')
+            .getContext('2d', { willReadFrequently: true });
+    }
+    const ctx = scratchCtx;
     if (!ctx) return null;
+    const { canvas } = ctx;
+    if (canvas.width !== width || canvas.height !== height) {
+        canvas.width = width;
+        canvas.height = height;
+    }
     const imageData = ctx.createImageData(width, height);
     imageData.data.set(rgba);
     ctx.putImageData(imageData, 0, 0);

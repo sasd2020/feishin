@@ -5,6 +5,8 @@ import { Link, useParams } from 'react-router';
 
 import styles from './album-detail-header.module.css';
 
+import { DiffuseFluidCanvas } from '/@/renderer/components/diffuse-fluid/diffuse-fluid-canvas';
+import { useItemImageUrl } from '/@/renderer/components/item-image/item-image';
 import { albumQueries } from '/@/renderer/features/albums/api/album-api';
 import { AlbumInfoPopover } from '/@/renderer/features/albums/components/album-info-popover';
 import { JoinedArtists } from '/@/renderer/features/albums/components/joined-artists';
@@ -161,8 +163,20 @@ export const AlbumDetailHeader = forwardRef<HTMLDivElement>((_props, ref) => {
         return null;
     }, [detailQuery?.data, t]);
 
+    const diffuseImageUrl = useItemImageUrl({
+        id: detailQuery?.data?.imageId || undefined,
+        imageUrl: detailQuery?.data?.imageUrl,
+        itemType: LibraryItem.ALBUM,
+        type: 'itemCard',
+    });
+
     return (
         <Stack className={styles.albumDetailHeader} ref={ref}>
+            <DiffuseFluidCanvas
+                className={styles.diffuseBackdrop}
+                imageUrl={diffuseImageUrl}
+                variant="banner"
+            />
             <LibraryHeader
                 item={{
                     children: headerItem,

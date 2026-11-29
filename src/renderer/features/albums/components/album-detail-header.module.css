@@ -1,5 +1,20 @@
 .album-detail-header {
+    position: relative;
     width: 100%;
+}
+
+/* Same soft album-colored diffuse as the home banner, behind the header content */
+.diffuse-backdrop {
+    inset: -64px -32px -160px;
+    width: calc(100% + 64px);
+    height: calc(100% + 224px);
+    opacity: 0.8;
+    filter: brightness(0.7) saturate(0.7);
+}
+
+.album-detail-header > :not(canvas) {
+    position: relative;
+    z-index: 1;
 }
 
 .artist-row {

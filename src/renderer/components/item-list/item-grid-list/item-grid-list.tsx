@@ -234,7 +234,7 @@ const VirtualizedGridList = React.memo(
                 onItemsRendered={handleOnItemsRendered}
                 onScroll={handleOnScroll}
                 outerRef={outerRef}
-                overscanCount={4}
+                overscanCount={2}
                 ref={ref}
                 width={width}
             >

@@ -35,8 +35,11 @@ server {
     add_header Cache-Control "public, max-age=31536000, immutable";
   }
 
+  # Remaining unhashed files (icons etc.): revalidate so a redeploy is picked up immediately. The entry
+  # HTML ("/" falls through try_files to /index.html) and hashed assets have their own blocks above.
   location ${PUBLIC_PATH} {
     alias /usr/share/nginx/html/;
+    add_header Cache-Control "no-cache";
     try_files $uri $uri/ /index.html =404;
   }
 
